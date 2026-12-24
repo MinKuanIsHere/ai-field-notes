@@ -10,7 +10,7 @@ I work on several projects at once, each of which may have several AI agent sess
 
 ## Video
 
-[![Video thumbnail, in Chinese: managing agents across projects with Orca, one PM bot per project](images/video-thumbnail.jpg)](https://youtu.be/u6vbeNXoUtc)
+[![Video thumbnail, in Chinese: managing agents across projects with Orca, one PM bot per project](images/video-thumbnail.jpg)](https://youtu.be/4xWEkGJYmog)
 
 Click the thumbnail to watch on YouTube.
 

@@ -10,7 +10,7 @@ Min-Kuan Chen · 2026-12-24
 
 ## 影片
 
-[![影片縮圖：Orca 多專案 Agent 管理，一個專案一位 PM Bot](images/video-thumbnail.jpg)](https://youtu.be/u6vbeNXoUtc)
+[![影片縮圖：Orca 多專案 Agent 管理，一個專案一位 PM Bot](images/video-thumbnail.jpg)](https://youtu.be/4xWEkGJYmog)
 
 點縮圖到 YouTube 觀看。
 
