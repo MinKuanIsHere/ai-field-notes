@@ -6,7 +6,15 @@ Personal notes by Min-Kuan Chen on AI tools, concepts and workflows. The table b
 
 | Article | What it covers | Read this when | Languages | Date |
 | --- | --- | --- | --- | --- |
-| [Multi-Agent Orca: A User's Field Notes](orca/multi-agent-pm.md) | Using Orca with one PM bot per project: the problem it addresses, how it differs from running agents in parallel, two example projects, benefits, costs and limits.<br>用 Orca 讓每個專案有一個 PM bot：要解決的問題、與平行 agent 用法的差異、兩個範例、優點與代價。 | You are juggling many AI agent sessions across several repos, or deciding whether to put a PM agent between you and your workers. Not an install or setup guide. | [English](orca/multi-agent-pm.md) · [繁體中文](orca/multi-agent-pm.zh-TW.md) | 2026-12-24 |
+| [Multi-Agent Orca: A User's Field Notes](orca/multi-agent-pm.md) | Using Orca with one PM bot per project: the problem it addresses, how it differs from running agents in parallel, a PM bot template, two example projects, benefits, costs and limits.<br>用 Orca 讓每個專案有一個 PM bot：要解決的問題、與平行 agent 用法的差異、PM bot template、兩個範例、優點與代價。 | You are juggling many AI agent sessions across several repos, or deciding whether to put a PM agent between you and your workers. Not an install or setup guide. | [English](orca/multi-agent-pm.md) · [繁體中文](orca/multi-agent-pm.zh-TW.md) | 2026-12-24 |
+
+## Example: Orca with one PM bot per project
+
+Orca's Bots list shows five bots (PMs), most of them named after the one project they manage. Three of them have workers listed underneath. See [the article](orca/multi-agent-pm.md) for how this works.
+
+Orca 的 Bots 列表中有五個 bot（PM），大多以各自管理的 project 命名，其中三個底下列出了 worker。詳見[文章](orca/multi-agent-pm.zh-TW.md)。
+
+<img src="orca/images/orca-bots-overview.png" alt="Orca's Bots list with five bots, most named after a project; each of the first three has worker sessions listed under its main chat (Orca 的 Bots 列表：五個 bot，前三個的主聊天底下列有 worker)" width="322">
 
 ## Adding a note
 

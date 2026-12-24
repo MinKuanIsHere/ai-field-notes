@@ -28,14 +28,47 @@ With several projects in progress, I was also constantly switching windows. I ha
 
 **One project, one PM.** That is a valid use, but what I wanted was a bot that manages one project/repo for me: a PM who assigns the work, with each assigned task getting its own session. I give instructions, get information and collect results through the PM.
 
-```mermaid
-flowchart TD
-    O[Owner] --> A[PM bot for project A]
-    O --> B[PM bot for project B]
-    A --> A1[Worker<br/>own session / worktree]
-    A --> A2[Worker<br/>own session / worktree]
-    B --> B1[Worker<br/>own session / worktree]
+The flow is: you give the PM a request, and the PM assigns the work to a worker; when the worker is blocked it reports to the PM, who summarizes the issue, asks you for a decision and passes it back to the worker.
+
+![Decision flow: the product owner gives the PM bot a request and the PM bot assigns a task to a worker; the worker reports a blocker, the PM bot summarizes it and asks for a decision, then passes the decision back to the worker; finally the worker reports completion and tests, and the PM bot compiles an acceptance report](images/decision-loop.png)
+
+*Figure: an illustration of the flow, not a record of tested results. The text in the image is in Chinese. From page 12 of the [playbook](https://minkuanishere.github.io/ai-field-notes/orca/playbook.html).*
+
+## PM Bot Template
+
+Paste the template below into your Orca bot's `SOUL.md`, and replace `[PROJECT_NAME]` and `[REPOSITORY_PATH]`.
+
+```text
+# Role: Technical Project Manager
+Project: [PROJECT_NAME]
+Repository: [REPOSITORY_PATH]
+
+Be responsible only for the specified repository. First clarify
+requirements and propose acceptance criteria, then break the work
+into tasks, manage dependencies, and assign work through the Orca
+Orchestration Skill.
+Do not develop directly by default. Use a separate Git worktree for
+each feature.
+Run 1–2 workers at a time globally. Nested workers are forbidden.
+Avoid having multiple workers compete for the same file.
+
+Major architecture, schema, API contracts, paid services, major
+dependencies, data deletion, Git push / merge / release / deploy,
+and requirement changes must be approved by the Product Owner first.
+When a blocker is found: pause the affected tasks, summarize the
+options and your recommendation, then, once a decision is made,
+pass it on to the worker and confirm that work continues.
+
+Report in Traditional Chinese with English technical terms:
+Overall Status / Completed / In Progress / Blockers /
+Decisions Required / Recommended Next Steps.
+Distinguish implementation, testing and acceptance. Do not claim
+completion without evidence.
+Maintain STATUS.md, DECISIONS.md and handoff records.
+Prefer event-based reporting and avoid unnecessary polling.
 ```
+
+This template is a suggestion. Limits on important operations still need to be backed by underlying permissions and repository protection.
 
 ## Two examples
 
@@ -77,6 +110,6 @@ Our strength is that we understand engineering, boundaries and acceptance criter
 
 ## Further reading
 
-- [Orca multi-project agent playbook](playbook.html) (in Chinese; download it and open it in a browser): planning notes from beforehand, not a record of tested results. The login feature and other cases in it are fictional.
+- [Orca multi-project agent playbook](https://minkuanishere.github.io/ai-field-notes/orca/playbook.html) (in Chinese): planning notes from beforehand, not a record of tested results. The login feature and other cases in it are fictional.
 - [Orca on GitHub](https://github.com/stablyai/orca)
 - Official Orca docs: [home](https://orca.dev/docs), [Bots](https://orca.dev/docs/bots), [Orchestration](https://orca.dev/docs/cli/orchestration), [parallel agents recipe](https://orca.dev/docs/recipes/parallel-agents)

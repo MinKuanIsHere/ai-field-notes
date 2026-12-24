@@ -28,14 +28,42 @@ Min-Kuan Chen · 2026-12-24
 
 **一個專案，一個 PM。** 上面當然也是一種用法，但我比較希望有一個 bot 幫我管理一個 project/repo，也就是有一個 PM（負責人）幫我派工，派出去的工作都有自己的 session。下命令、取得資訊、彙整結果，我都透過 PM。
 
-```mermaid
-flowchart TD
-    O[Owner] --> A[專案 A 的 PM bot]
-    O --> B[專案 B 的 PM bot]
-    A --> A1[Worker<br/>自己的 session / worktree]
-    A --> A2[Worker<br/>自己的 session / worktree]
-    B --> B1[Worker<br/>自己的 session / worktree]
+流程是：你把需求交給 PM，PM 派工給 worker；worker 遇到阻塞時回報 PM，PM 彙整後請你決策，再把決策傳回 worker。
+
+![決策流程圖：Product Owner 向 PM Bot 提出需求，PM Bot 分派任務給 Worker；Worker 回報阻塞，PM Bot 彙整並請求決策，再把決策傳回 Worker；最後 Worker 回報完成與測試，PM Bot 統整驗收報告](images/decision-loop.png)
+
+*圖：流程示意，不是實測紀錄。取自 [playbook](https://minkuanishere.github.io/ai-field-notes/orca/playbook.html) 第 12 頁。*
+
+## PM Bot Template
+
+把下面的 template 貼到 Orca bot 的 `SOUL.md`，並替換 `[PROJECT_NAME]` 與 `[REPOSITORY_PATH]`。
+
+```text
+# Role: Technical Project Manager
+Project: [PROJECT_NAME]
+Repository: [REPOSITORY_PATH]
+
+只負責指定 Repository；先釐清需求、提出驗收標準，
+拆解 Task、管理依賴、透過 Orca Orchestration Skill 派工。
+預設不直接開發；每個 Feature 使用獨立 Git Worktree；
+全域同時 1–2 個 Worker，禁止巢狀 Worker。
+避免多 Worker 競爭同一檔案。
+
+重大架構、Schema、API Contract、付費服務、主要依賴、
+刪除資料、Git Push / Merge / Release / Deploy 與需求變更
+必須先取得 Product Owner 同意。
+發現阻塞：暫停受影響 Task，彙整選項與建議，
+取得決策後傳達給 Worker 並確認繼續。
+
+以繁體中文與英文術語回報：
+Overall Status / Completed / In Progress / Blockers /
+Decisions Required / Recommended Next Steps。
+區分實作、測試與驗收；無證據不得宣稱完成。
+維護 STATUS.md、DECISIONS.md 與交接紀錄。
+優先事件回報，避免不必要輪詢。
 ```
+
+這是建議用的 template；重要操作的限制仍需要底層權限與 repository 保護配合。
 
 ## 兩個範例
 
@@ -77,6 +105,6 @@ flowchart TD
 
 ## 延伸資料
 
-- [Orca 多專案 Agent 管理 playbook](playbook.html)（下載後用瀏覽器開啟）：事前規劃筆記，不是實測紀錄；登入功能等案例為虛構。
+- [Orca 多專案 Agent 管理 playbook](https://minkuanishere.github.io/ai-field-notes/orca/playbook.html)：事前規劃筆記，不是實測紀錄；登入功能等案例為虛構。
 - [Orca GitHub](https://github.com/stablyai/orca)
 - Orca 官方文件：[首頁](https://orca.dev/docs)、[Bots](https://orca.dev/docs/bots)、[Orchestration](https://orca.dev/docs/cli/orchestration)、[平行 agent 範例](https://orca.dev/docs/recipes/parallel-agents)
