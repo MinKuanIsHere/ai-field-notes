@@ -62,12 +62,11 @@ flowchart TD
 - **不用自己管理 session。** 每件派出去的工作都有自己的 session，由 PM 管理。
 - **每個專案只有一個窗口。** 我只需要跟 PM 溝通，就可以同時管理多個 project。
 - **可以沿用已經訂閱的 agent 服務。** Orca 支援 Claude Code、Codex、Grok、Gemini 等 agent（[支援清單](https://orca.dev/docs/agents/supported)），並[沿用你既有的訂閱與 key](https://orca.dev/docs/migrate-from-conductor)。
-- **也可以使用自己的 endpoint。** 前提是你用的 agent 支援，並在該 agent 裡設定。官方文件的例子是[在支援 OpenAI-compatible provider 的 agent 裡設定 base URL](https://orca.dev/docs/agents/glm-agent)，再從 Orca 啟動。
 
 ## 代價與限制
 
 - **token 會用得更多。** 因為需要 PM 來管理 session，勢必會多幾次 AI agent/LLM 呼叫，token 使用量自然也會上升不少。我沒有實際量測增加了多少。
-- **Orca 不是 agent，而是 agent 管理器。** agent framework 還是仰賴各家 agent provider。
+- **Orca 不是 agent，而是 agent 管理器。** agent framework 還是仰賴各家 agent provider。Orca 本身不提供自訂 LLM endpoint；可用的模型與 endpoint 取決於你使用的 agent。
 - **PM 自己也可能累積太多 session。** 我想在長期任務下，PM 需要管理的 session 也會增加，或許也會變成一種 session slop，可能需要適時 compact 這些 session。
 
 ## 反思
@@ -78,6 +77,6 @@ flowchart TD
 
 ## 延伸資料
 
-- [Orca 多專案 Agent 管理 playbook](https://minkuanishere.github.io/ai-field-notes/orca/playbook.html)：事前規劃筆記，不是實測紀錄；登入功能等案例為虛構。
+- [Orca 多專案 Agent 管理 playbook](playbook.html)（下載後用瀏覽器開啟）：事前規劃筆記，不是實測紀錄；登入功能等案例為虛構。
 - [Orca GitHub](https://github.com/stablyai/orca)
 - Orca 官方文件：[首頁](https://orca.dev/docs)、[Bots](https://orca.dev/docs/bots)、[Orchestration](https://orca.dev/docs/cli/orchestration)、[平行 agent 範例](https://orca.dev/docs/recipes/parallel-agents)

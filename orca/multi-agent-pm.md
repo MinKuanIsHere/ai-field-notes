@@ -62,12 +62,11 @@ Fill in a risk questionnaire to get a risk level and an illustrative asset alloc
 - **I don't manage sessions myself.** Each assigned task has its own session, and the PM manages them.
 - **Each project has one point of contact.** I only need to talk to the PM, and that lets me manage several projects at once.
 - **I can keep using the agent services I already subscribe to.** Orca supports Claude Code, Codex, Grok, Gemini and other agents ([supported agents](https://orca.dev/docs/agents/supported)), and they [use the subscriptions and keys you already have](https://orca.dev/docs/migrate-from-conductor).
-- **You can also use your own endpoint.** This works if your agent supports it, and you set it up in that agent. The example in the official docs is [setting a base URL in an agent that supports OpenAI-compatible providers](https://orca.dev/docs/agents/glm-agent), then launching it from Orca.
 
 ## Costs and limits
 
 - **It uses more tokens.** A PM that manages sessions inevitably adds some AI agent/LLM calls, so token usage goes up quite a bit. I have not measured by how much.
-- **Orca is not an agent. It is an agent manager.** The agent framework still comes from the agent providers.
+- **Orca is not an agent. It is an agent manager.** The agent framework still comes from the agent providers. Orca itself does not offer custom LLM endpoints; which models and endpoints you can use depends on the agent you run.
 - **The PM may end up with too many sessions too.** On long-running work, I think the number of sessions a PM has to manage will also grow. That may become its own kind of session slop, and the sessions may need compacting from time to time.
 
 ## Reflections
@@ -78,6 +77,6 @@ Our strength is that we understand engineering, boundaries and acceptance criter
 
 ## Further reading
 
-- [Orca multi-project agent playbook](https://minkuanishere.github.io/ai-field-notes/orca/playbook.html) (in Chinese): planning notes from beforehand, not a record of tested results. The login feature and other cases in it are fictional.
+- [Orca multi-project agent playbook](playbook.html) (in Chinese; download it and open it in a browser): planning notes from beforehand, not a record of tested results. The login feature and other cases in it are fictional.
 - [Orca on GitHub](https://github.com/stablyai/orca)
 - Official Orca docs: [home](https://orca.dev/docs), [Bots](https://orca.dev/docs/bots), [Orchestration](https://orca.dev/docs/cli/orchestration), [parallel agents recipe](https://orca.dev/docs/recipes/parallel-agents)
