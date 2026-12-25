@@ -7,6 +7,7 @@ Personal notes by Min-Kuan Chen on AI tools, concepts and workflows. The table b
 | Article | What it covers | Read this when | Languages | Date |
 | --- | --- | --- | --- | --- |
 | [Multi-Agent Orca: A User's Field Notes](orca/multi-agent-pm.md) | Using Orca with one PM bot per project: the problem it addresses, how it differs from running agents in parallel, a PM bot template, two example projects, benefits, costs and limits.<br>用 Orca 讓每個專案有一個 PM bot：要解決的問題、與平行 agent 用法的差異、PM bot template、兩個範例、優點與代價。 | You are juggling many AI agent sessions across several repos, or deciding whether to put a PM agent between you and your workers. Not an install or setup guide. | [English](orca/multi-agent-pm.md) · [繁體中文](orca/multi-agent-pm.zh-TW.md) | 2026-12-24 |
+| [PM Bot Kit for Orca](https://minkuanishere.github.io/ai-field-notes/orca/pm-bot-kit.html) | Two `SOUL.md` files (an incubator PM and a project PM) and three skills (`handoff-brief`, `research-experiment`, `legacy-audit`), ready to copy.<br>可直接複製的兩份 `SOUL.md`（孵化 PM、專案 PM）與三個 skill（`handoff-brief`、`research-experiment`、`legacy-audit`）。 | You want to set up your own PM bot. | [Traditional Chinese](https://minkuanishere.github.io/ai-field-notes/orca/pm-bot-kit.html); prompts also in English | 2026-12-25 |
 
 ## Example: Orca with one PM bot per project
 

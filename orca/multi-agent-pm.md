@@ -10,7 +10,7 @@ I work on several projects at once, each of which may have several AI agent sess
 
 ## Video
 
-[![Video thumbnail, in Chinese: managing agents across projects with Orca, one PM bot per project](images/video-thumbnail.jpg)](https://youtu.be/4xWEkGJYmog)
+[![Video thumbnail, in Traditional Chinese: managing agents across projects with Orca, one PM bot per project](images/video-thumbnail.jpg)](https://youtu.be/4xWEkGJYmog)
 
 Click the thumbnail to watch on YouTube.
 
@@ -32,7 +32,7 @@ The flow is: you give the PM a request, and the PM assigns the work to a worker;
 
 ![Decision flow: the product owner gives the PM bot a request and the PM bot assigns a task to a worker; the worker reports a blocker, the PM bot summarizes it and asks for a decision, then passes the decision back to the worker; finally the worker reports completion and tests, and the PM bot compiles an acceptance report](images/decision-loop.png)
 
-*Figure: an illustration of the flow, not a record of tested results. The text in the image is in Chinese. From page 12 of the [playbook](https://minkuanishere.github.io/ai-field-notes/orca/playbook.html).*
+*Figure: an illustration of the flow, not a record of tested results. The text in the image is in Traditional Chinese. From page 12 of the [playbook](https://minkuanishere.github.io/ai-field-notes/orca/playbook.html).*
 
 ## PM Bot Template
 
@@ -69,6 +69,8 @@ Prefer event-based reporting and avoid unnecessary polling.
 ```
 
 This template is a suggestion. Limits on important operations still need to be backed by underlying permissions and repository protection.
+
+The template above is the simple version. The extended version is the [PM bot kit](https://minkuanishere.github.io/ai-field-notes/orca/pm-bot-kit.html), which splits the work between an incubator PM, who turns ideas into approved proposals, and a project PM, who sets the verification criteria first and then develops, experiments or optimizes. I am currently using the kit's project PM `SOUL.md` and skills in [Multi-RAG Lab](https://github.com/MinKuanIsHere/multi-rag-lab) and [Ontology RAG Lab](https://github.com/MinKuanIsHere/ontology-rag-lab).
 
 ## Two examples
 
@@ -110,6 +112,7 @@ Our strength is that we understand engineering, boundaries and acceptance criter
 
 ## Further reading
 
-- [Orca multi-project agent playbook](https://minkuanishere.github.io/ai-field-notes/orca/playbook.html) (in Chinese): planning notes from beforehand, not a record of tested results. The login feature and other cases in it are fictional.
+- [Orca multi-project agent playbook](https://minkuanishere.github.io/ai-field-notes/orca/playbook.html) (in Traditional Chinese): planning notes from beforehand, not a record of tested results. The login feature and other cases in it are fictional.
+- [PM bot kit](https://minkuanishere.github.io/ai-field-notes/orca/pm-bot-kit.html) (in Traditional Chinese, prompts also in English): two `SOUL.md` files and three skills.
 - [Orca on GitHub](https://github.com/stablyai/orca)
 - Official Orca docs: [home](https://orca.dev/docs), [Bots](https://orca.dev/docs/bots), [Orchestration](https://orca.dev/docs/cli/orchestration), [parallel agents recipe](https://orca.dev/docs/recipes/parallel-agents)
