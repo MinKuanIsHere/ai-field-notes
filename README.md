@@ -2,6 +2,10 @@
 
 Personal notes by Min-Kuan Chen on AI tools, concepts and workflows. The table below says what each note covers and when it is worth reading, so that people and AI agents can decide from this page alone.
 
+> The Orca notes have moved to [orca-pm-kit](https://github.com/MinKuanIsHere/orca-pm-kit), which has the latest field note, two illustrated pages and an installable skill. The pages here are kept so that old links still work, and are no longer updated.
+>
+> Orca 的心得已移到 [orca-pm-kit](https://github.com/MinKuanIsHere/orca-pm-kit)，那裡有最新的文章、兩頁圖解和可安裝的 skill。這裡的頁面保留給舊連結使用，不再更新。
+
 ## Contents
 
 | Article | What it covers | Read this when | Languages | Date |
