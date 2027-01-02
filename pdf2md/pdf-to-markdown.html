@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF 轉 Markdown：五個工具怎麼選</title>
+<meta name="description" content="圖解 MarkItDown、PyMuPDF4LLM、Docling、Marker、MinerU 的架構、共用零件、成本、授權和選法。">
+<meta name="author" content="Min-Kuan Chen">
+<link rel="icon" href="data:,">
+<style>
+:root{
+  --ink:#16202c; --soft:#4d5a68; --line:#c3ccd5; --wash:#eef2f5; --paper:#fff;
+  --none:#5a6673; --cpu:#0a7558; --either:#5a4fb0; --gpu:#b8265a; --api:#965200;
+  --sans:"PingFang TC","Microsoft JhengHei","Noto Sans TC","Noto Sans CJK TC",system-ui,sans-serif;
+  --mono:ui-monospace,"SFMono-Regular",Consolas,"Liberation Mono",var(--sans);
+}
+*{box-sizing:border-box}
+html{color-scheme:light;scroll-behavior:smooth;scroll-padding-top:64px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.75 var(--sans)}
+a{color:inherit;text-decoration-color:var(--none);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,.scroll:focus-visible{outline:3px solid var(--either);outline-offset:3px}
+code{font:.88em var(--mono);background:var(--wash);padding:1px 5px;border-radius:3px;white-space:nowrap}
+.wrap{max-width:1128px;margin:0 auto;padding:0 24px}
+
+.top{position:sticky;top:0;z-index:2;background:var(--paper);border-bottom:1px solid var(--line)}
+.top ul{display:flex;gap:4px 22px;margin:0;padding:12px 0;list-style:none;overflow-x:auto;font-size:15px;white-space:nowrap}
+.top a{text-decoration:none;color:var(--soft)}
+.top a:hover{color:var(--ink);text-decoration:underline}
+
+.lead{padding:72px 0 8px}
+h1{font-size:clamp(33px,5.6vw,60px);line-height:1.22;letter-spacing:-.01em;margin:0 0 22px;max-width:18em}
+.ph{display:inline-block}
+h1 .box{display:inline-block;border:3px solid var(--ink);padding:0 .16em;line-height:1.2}
+h1 .fill{background:var(--ink);color:var(--paper)}
+.lead p{font-size:19px;max-width:39em;margin:0 0 12px}
+.meta{color:var(--soft);font-size:15px!important}
+
+section{padding:64px 0 0}
+h2{font-size:clamp(25px,3.3vw,35px);line-height:1.35;margin:0 0 12px}
+h3{font-size:21px;line-height:1.45;margin:0 0 6px}
+h4{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:42em}
+.tool{padding-top:48px}
+.tool h3 small{display:block;font-size:15px;font-weight:400;color:var(--soft)}
+figure{margin:24px 0 0}
+figcaption,.note{font-size:15px;line-height:1.7;color:var(--soft);max-width:48em;margin:12px 0 0}
+.note{margin-bottom:0}
+
+.three,.pair,.five{display:grid;gap:28px}
+.three{grid-template-columns:repeat(3,1fr)}
+.pair{grid-template-columns:repeat(2,1fr);gap:40px}
+.five{grid-template-columns:repeat(5,1fr);gap:20px}
+.three p,.pair p,.five p{font-size:15.5px;line-height:1.65;margin:8px 0 0}
+.five h4{line-height:1.4;min-height:2.8em}
+.five h4 span{display:block;font-weight:400;font-size:15px;color:var(--soft)}
+.key{display:flex;flex-wrap:wrap;gap:8px 20px;list-style:none;padding:0;margin:18px 0 0;font-size:15px}
+.key li{display:flex;align-items:center;gap:8px}
+.key i{width:18px;height:14px;border:2px solid;flex:none}
+.key i.read{background:var(--wash);border-color:var(--line)}
+.key i.see{background:var(--ink);border-color:var(--ink)}
+.key i.half{border-color:var(--ink);background:var(--paper)}
+.key i.none{border-color:var(--none);background:var(--none)}
+.key i.cpu{border-color:var(--cpu);background:var(--cpu)}
+.key i.either{border-color:var(--either);background:var(--either)}
+.key i.gpu{border-color:var(--gpu);background:var(--gpu)}
+.key i.api{border-color:var(--api);background:var(--api)}
+.key i.dot{width:14px;border-radius:50%}
+.key i.m4{border-color:var(--none);background:var(--paper)}
+
+.scroll{overflow-x:auto;margin:24px 0 0}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:15.5px;line-height:1.6}
+th,td{text-align:left;vertical-align:top;padding:11px 18px 11px 0;border-bottom:1px solid var(--line)}
+thead th{border-bottom:2px solid var(--ink);font-size:15px}
+tbody th{white-space:nowrap}
+.limits{display:grid;grid-template-columns:repeat(2,1fr);gap:28px 48px;margin-top:24px}
+.limits ul{margin:0;padding-left:1.2em;font-size:16px}
+.limits li{margin:3px 0}
+footer{margin-top:80px;border-top:2px solid var(--ink);padding:28px 0 64px;font-size:15px}
+footer ul{padding-left:1.2em;margin:0 0 16px;columns:2;column-gap:48px}
+footer li{break-inside:avoid;margin:4px 0}
+
+svg{display:block;width:100%;height:auto}
+svg text{font:14px var(--sans);fill:var(--ink)}
+svg .b,svg .bold{font-weight:700}
+svg .s{font-size:13px;fill:var(--soft)}
+svg .sb{font-size:13px;font-weight:700}
+svg .m{text-anchor:middle}
+svg .e{text-anchor:end}
+svg .tab{font-size:12px;font-weight:700;fill:#fff}
+svg .inv{fill:#fff}
+svg .mono{font:13px var(--mono)}
+svg .dim{fill:var(--soft)}
+svg .halo{paint-order:stroke;stroke:#fff;stroke-width:4px}
+.page{fill:#fff;stroke:var(--line);stroke-width:2}
+.photo{fill:#dfe5ea}
+.ink{fill:#9aa7b4}
+.rule{fill:none;stroke:var(--line);stroke-width:1.5}
+.term{fill:var(--wash)}
+.pt{fill:var(--ink)}
+.bb{fill:none;stroke:var(--ink);stroke-width:2}
+.bbt{fill:var(--ink)}
+.read{fill:var(--wash);stroke:var(--line)}
+.see{fill:var(--ink)}
+.half{fill:#fff;stroke:var(--ink);stroke-width:2}
+.miss{fill:#fff;stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4}
+.frame{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:7 4}
+.lane{fill:var(--wash)}
+.io{fill:#dde4ea}
+.leaf{fill:var(--ink)}
+.ask{fill:#fff;stroke:var(--ink);stroke-width:2}
+.node{fill:#fff;stroke:var(--line);stroke-width:1.5}
+.share{fill:none;stroke:var(--ink);stroke-width:3}
+.shl{fill:var(--ink)}
+.ln{fill:none;stroke:var(--soft);stroke-width:1.6}
+.dash{stroke-dasharray:5 4}
+.k-none,.k-cpu,.k-either,.k-gpu,.k-api{fill:#fff;stroke-width:2}
+.k-none{stroke:var(--none)}.k-cpu{stroke:var(--cpu)}.k-either{stroke:var(--either)}.k-gpu{stroke:var(--gpu)}.k-api{stroke:var(--api);stroke-dasharray:6 4}
+.f-none{fill:var(--none)}.f-cpu{fill:var(--cpu)}.f-either{fill:var(--either)}.f-gpu{fill:var(--gpu)}.f-api{fill:var(--api)}
+.grid{stroke:#e1e7ec;stroke-width:1}
+.stem{stroke:#b4bfca;stroke-width:2}
+.d-cpu{fill:var(--cpu)}.d-gpu{fill:var(--gpu)}.d-m4{fill:#fff;stroke:var(--none);stroke-width:3}
+.bar{fill:#b4bfca}.own{fill:var(--ink)}
+svg .leaf+text{fill:#fff}
+svg .leaf+text+text.s,svg .leaf+text+text.s+text.s{fill:#d5dde5}
+.narrow{display:none}
+.exam p{margin:0 0 8px}
+.exam svg{max-width:460px}
+
+@media (max-width:1000px){
+  .broad{display:none}
+  .narrow{display:block;max-width:460px;margin:0 auto}
+  .three,.pair{grid-template-columns:1fr;gap:32px}
+  .three>div,.pair>div{max-width:480px}
+  .five{grid-template-columns:1fr;gap:24px}
+  .five>div{display:grid;grid-template-columns:190px 1fr;column-gap:20px;align-content:start}
+  .five svg{grid-row:1/3}
+  .five h4{min-height:0;align-self:end}
+  .limits{grid-template-columns:1fr}
+  footer ul{columns:1}
+}
+@media (max-width:480px){
+  .wrap{padding:0 15px}
+  body{font-size:16px}
+  .lead{padding-top:44px}
+  .lead p{font-size:17px}
+  .five>div{grid-template-columns:176px 1fr;column-gap:14px}
+}
+@media (max-width:640px){
+  table{min-width:0}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  tbody,tr,tbody th,td{display:block}
+  tr{border-top:1px solid var(--line);padding:12px 0}
+  tbody th,td{border:0;padding:2px 0}
+  td::before{content:attr(data-l) "：";color:var(--soft)}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4d5a68"/></marker></defs></svg>
+<div id="zh" lang="zh-Hant">
+<header class="top"><nav class="wrap" aria-label="本頁章節"><ul>
+<li><a href="#problem">問題</a></li><li><a href="#two">讀與看</a></li><li><a href="#ways">四種做法</a></li><li><a href="#tools">五個工具</a></li><li><a href="#links">共用零件</a></li><li><a href="#cost">成本</a></li><li><a href="#license">授權</a></li><li><a href="#scores">分數</a></li><li><a href="#pick">怎麼選</a></li><li><a href="#limits">限制</a></li>
+</ul></nav></header>
+<main class="wrap">
+<div class="lead">
+<h1><span class="ph">把 PDF 餵給 AI，</span><span class="ph">先決定哪些用<span class="box">讀</span>的，</span><span class="ph">哪些用<span class="box fill">看</span>的</span></h1>
+<p>MarkItDown、PyMuPDF4LLM、Docling、Marker、MinerU 都能把 PDF 轉成 Markdown。它們最大的差別，是一頁裡有多少內容交給模型去看。這也決定了速度、硬體和成本。</p>
+<p class="meta">Min-Kuan Chen，查證日期 2026-12-28</p>
+</div>
+
+<section id="problem">
+<h2><span class="ph">PDF 記的是字的位置，</span><span class="ph">多半沒記文章結構</span></h2>
+<p>人看得出哪裡是標題、哪裡是第二欄。程式打開 PDF，通常只拿到一堆字和座標。直接抓字餵給 AI，常見的問題有三種。</p>
+<figure><div class="three">
+<div><svg viewBox="0 0 340 190" role="img" aria-label="雙欄頁面。逐行抓字會把左右兩欄混在一起。">
+<rect class="page" x="1" y="1" width="150" height="188"/>
+<text x="14" y="30" class="b">年度報告</text>
+<path class="rule" d="M76 46V146"/>
+<text x="14" y="62" class="s">營收成長</text>
+<text x="86" y="62" class="s">成本下降</text>
+<text x="14" y="86" class="s">兩成，主</text>
+<text x="86" y="86" class="s">一成，因</text>
+<text x="14" y="110" class="s">要來自新</text>
+<text x="86" y="110" class="s">為換了供</text>
+<text x="14" y="134" class="s">客戶。</text>
+<text x="86" y="134" class="s">應商。</text>
+<path class="ln" d="M157 95H183" marker-end="url(#tip)"/>
+<rect class="term" x="190" y="1" width="149" height="188" rx="4"/>
+<text x="203" y="34" class="mono">營收成長 成本</text>
+<text x="203" y="60" class="mono">下降兩成，主</text>
+<text x="203" y="86" class="mono">一成，因要來</text>
+<text x="203" y="112" class="mono">自新為換了供</text>
+<text x="203" y="138" class="mono">客戶。應商。</text>
+</svg><p><b>順序錯亂。</b>逐行抓字，左右兩欄會混成一句。</p></div>
+<div><svg viewBox="0 0 340 190" role="img" aria-label="表格。只抓字會剩下一串沒有欄列的數字。">
+<rect class="page" x="1" y="1" width="150" height="188"/>
+<text x="14" y="30" class="b">各區營收</text>
+<path class="rule" d="M12 46H140M12 74H140M12 102H140M12 130H140M12 46V130M56 46V130M98 46V130M140 46V130"/>
+<text x="77" y="65" class="s m">Q1</text>
+<text x="119" y="65" class="s m">Q2</text>
+<text x="34" y="93" class="s m">北區</text>
+<text x="77" y="93" class="s m">120</text>
+<text x="119" y="93" class="s m">135</text>
+<text x="34" y="121" class="s m">南區</text>
+<text x="77" y="121" class="s m">80</text>
+<text x="119" y="121" class="s m">92</text>
+<path class="ln" d="M157 95H183" marker-end="url(#tip)"/>
+<rect class="term" x="190" y="1" width="149" height="188" rx="4"/>
+<text x="203" y="34" class="mono">各區營收</text>
+<text x="203" y="60" class="mono">Q1 Q2 北區</text>
+<text x="203" y="86" class="mono">120 135 南區</text>
+<text x="203" y="112" class="mono">80 92</text>
+</svg><p><b>表格散掉。</b>數字都在，但不知道屬於哪一欄。</p></div>
+<div><svg viewBox="0 0 340 190" role="img" aria-label="掃描頁。頁面上只有圖片，抓不到任何字。">
+<rect class="page" x="1" y="1" width="150" height="188"/>
+<rect class="photo" x="12" y="14" width="128" height="162"/>
+<g transform="rotate(-3 76 95)">
+<text x="28" y="48" class="b">合約附件</text>
+<rect class="ink" x="28" y="64" width="92" height="5"/>
+<rect class="ink" x="28" y="76" width="100" height="5"/>
+<rect class="ink" x="28" y="88" width="84" height="5"/>
+<rect class="ink" x="28" y="100" width="98" height="5"/>
+<rect class="ink" x="28" y="112" width="60" height="5"/>
+<text x="28" y="152" class="s">簽名：____</text>
+</g>
+<path class="ln" d="M157 95H183" marker-end="url(#tip)"/>
+<rect class="term" x="190" y="1" width="149" height="188" rx="4"/>
+<text x="203" y="34" class="mono">（空白）</text>
+</svg><p><b>什麼都沒有。</b>掃描頁是一張圖，裡面沒有文字。</p></div>
+</div><figcaption>左邊是頁面，右邊是最簡單的抓字結果。這是示意圖，不是某個工具的實際輸出。</figcaption></figure>
+</section>
+
+<section id="two">
+<h2><span class="ph">同一頁有兩種資訊：</span><span class="ph">讀得到的字，</span><span class="ph">看得到的版面</span></h2>
+<figure class="pair">
+<div><h3>讀：PDF 內嵌的文字層</h3><svg viewBox="0 0 380 288" role="img" aria-label="文字層：每個字帶著座標和字級，但沒有標題或表格的標記。">
+<rect class="page" x="1" y="1" width="378" height="286"/>
+<circle class="pt" cx="24" cy="41" r="4"/>
+<text x="40" y="46" class="b">第三季營收</text>
+<text x="40" y="66" class="mono dim">x=40  y=46  字級 18</text>
+<circle class="pt" cx="24" cy="103" r="4"/>
+<text x="40" y="108">本季成長兩成，主要來自新客戶</text>
+<text x="40" y="128" class="mono dim">x=40  y=108  字級 11</text>
+<circle class="pt" cx="24" cy="165" r="4"/>
+<text x="40" y="170">北區  120  135</text>
+<text x="40" y="190" class="mono dim">x=40  y=170  字級 11</text>
+<circle class="pt" cx="24" cy="227" r="4"/>
+<text x="40" y="232">E = mc2</text>
+<text x="40" y="252" class="mono dim">x=40  y=232  字級 11</text>
+</svg><p>快，而且字就是原文。但它不知道自己是標題還是表格，掃描頁也沒有這一層。</p></div>
+<div><h3>看：把頁面當成圖片</h3><svg viewBox="0 0 380 288" role="img" aria-label="頁面影像：版面模型框出標題、內文、表格和公式。">
+<rect class="page" x="1" y="1" width="378" height="286"/>
+<rect class="bb" x="18" y="34" width="344" height="34"/>
+<rect class="bbt" x="18" y="16" width="37" height="18"/>
+<text x="24" y="29" class="tab">標題</text>
+<text x="30" y="57" class="b">第三季營收</text>
+<rect class="bb" x="18" y="102" width="344" height="38"/>
+<rect class="bbt" x="18" y="84" width="37" height="18"/>
+<text x="24" y="97" class="tab">內文</text>
+<rect class="ink" x="30" y="113" width="318" height="5"/>
+<rect class="ink" x="30" y="125" width="220" height="5"/>
+<rect class="bb" x="18" y="174" width="208" height="94"/>
+<rect class="bbt" x="18" y="156" width="37" height="18"/>
+<text x="24" y="169" class="tab">表格</text>
+<path class="rule" d="M32 188H212M32 220H212M32 252H212M32 188V252M92 188V252M152 188V252M212 188V252"/>
+<text x="62" y="241" class="s m">北區</text>
+<text x="122" y="209" class="s m">Q1</text>
+<text x="122" y="241" class="s m">120</text>
+<text x="182" y="209" class="s m">Q2</text>
+<text x="182" y="241" class="s m">135</text>
+<rect class="bb" x="244" y="174" width="118" height="94"/>
+<rect class="bbt" x="244" y="156" width="37" height="18"/>
+<text x="250" y="169" class="tab">公式</text>
+<text x="303" y="227" class="b m">E = mc<tspan dy="-7" font-size="11">2</tspan></text>
+</svg><p>看得懂版面、表格和公式，掃描頁也行。但要跑模型，而且模型可能認錯字。</p></div>
+</figure>
+<p style="margin-top:20px">兩種可以混用。Docling 的表格就是例子：格子的結構用看的，格子裡的字從文字層讀回來，所以原生 PDF 的表格文字不會被模型改寫。</p>
+</section>
+
+<section id="ways">
+<h2><span class="ph">四種做法，</span><span class="ph">差在多少內容交給模型看</span></h2>
+<ul class="key"><li><i class="read"></i>讀文字層</li><li><i class="half"></i>讀和看混用</li><li><i class="see"></i>交給模型看</li></ul>
+<figure><div class="five">
+<div><svg viewBox="0 0 200 252" role="img" aria-label="做法 A：全部讀文字層，公式不還原，掃描頁讀不到。">
+<rect class="page" x="1" y="1" width="198" height="250"/>
+<rect class="read" x="14" y="14" width="172" height="37"/>
+<text x="24" y="38" class="b">標題</text>
+<text x="176" y="38" class="s e">讀</text>
+<rect class="read" x="14" y="61" width="172" height="37"/>
+<text x="24" y="85" class="b">內文</text>
+<text x="176" y="85" class="s e">讀</text>
+<rect class="read" x="14" y="108" width="172" height="37"/>
+<text x="24" y="132" class="b">表格</text>
+<text x="176" y="132" class="s e">只靠對齊</text>
+<rect class="miss" x="14" y="155" width="172" height="37"/>
+<text x="24" y="179" class="b">公式</text>
+<text x="176" y="179" class="s e">不還原</text>
+<rect class="miss" x="14" y="202" width="172" height="37"/>
+<text x="24" y="226" class="b">掃描頁</text>
+<text x="176" y="226" class="s e">讀不到</text>
+</svg><h4>A 只讀文字層<span>MarkItDown</span></h4><p>不用模型。最輕，也最依賴 PDF 本身的品質。</p></div>
+<div><svg viewBox="0 0 200 252" role="img" aria-label="做法 B：文字用讀的，版面用小模型看，掃描頁做 OCR。">
+<rect class="page" x="1" y="1" width="198" height="250"/>
+<rect class="read" x="14" y="14" width="172" height="37"/>
+<text x="24" y="38" class="b">標題</text>
+<text x="176" y="38" class="s e">讀</text>
+<rect class="read" x="14" y="61" width="172" height="37"/>
+<text x="24" y="85" class="b">內文</text>
+<text x="176" y="85" class="s e">讀</text>
+<rect class="half" x="14" y="108" width="172" height="37"/>
+<text x="24" y="132" class="b">表格</text>
+<text x="176" y="132" class="s e">結構看，字讀</text>
+<rect class="miss" x="14" y="155" width="172" height="37"/>
+<text x="24" y="179" class="b">公式</text>
+<text x="176" y="179" class="s e">不還原</text>
+<rect class="see" x="14" y="202" width="172" height="37"/>
+<text x="24" y="226" class="b inv">掃描頁</text>
+<text x="176" y="226" class="s e inv">OCR</text>
+<rect class="frame" x="7" y="7" width="186" height="238"/>
+</svg><h4>B 加輕量版面模型<span>PyMuPDF4LLM</span></h4><p>小模型排出標題和順序，只用 CPU。</p></div>
+<div><svg viewBox="0 0 200 252" role="img" aria-label="做法 C：版面、表格、OCR、公式各用一個模型。">
+<rect class="page" x="1" y="1" width="198" height="250"/>
+<rect class="read" x="14" y="14" width="172" height="37"/>
+<text x="24" y="38" class="b">標題</text>
+<text x="176" y="38" class="s e">讀</text>
+<rect class="read" x="14" y="61" width="172" height="37"/>
+<text x="24" y="85" class="b">內文</text>
+<text x="176" y="85" class="s e">讀</text>
+<rect class="half" x="14" y="108" width="172" height="37"/>
+<text x="24" y="132" class="b">表格</text>
+<text x="176" y="132" class="s e">結構看，字讀</text>
+<rect class="see" x="14" y="155" width="172" height="37"/>
+<text x="24" y="179" class="b inv">公式</text>
+<text x="176" y="179" class="s e inv">看，選配</text>
+<rect class="see" x="14" y="202" width="172" height="37"/>
+<text x="24" y="226" class="b inv">掃描頁</text>
+<text x="176" y="226" class="s e inv">OCR</text>
+<rect class="frame" x="7" y="7" width="186" height="238"/>
+</svg><h4>C 多個模型串接<span>Docling</span></h4><p>版面、表格、OCR 各有專用模型，可以單獨替換。</p></div>
+<div><svg viewBox="0 0 200 252" role="img" aria-label="做法 D，Marker balanced：簡單區塊用讀的，難的區塊交給 VLM。">
+<rect class="page" x="1" y="1" width="198" height="250"/>
+<rect class="read" x="14" y="14" width="172" height="37"/>
+<text x="24" y="38" class="b">標題</text>
+<text x="176" y="38" class="s e">讀</text>
+<rect class="read" x="14" y="61" width="172" height="37"/>
+<text x="24" y="85" class="b">內文</text>
+<text x="176" y="85" class="s e">讀</text>
+<rect class="half" x="14" y="108" width="172" height="37"/>
+<text x="24" y="132" class="b">表格</text>
+<text x="176" y="132" class="s e">難的才看</text>
+<rect class="see" x="14" y="155" width="172" height="37"/>
+<text x="24" y="179" class="b inv">公式</text>
+<text x="176" y="179" class="s e inv">看</text>
+<rect class="see" x="14" y="202" width="172" height="37"/>
+<text x="24" y="226" class="b inv">掃描頁</text>
+<text x="176" y="226" class="s e inv">看</text>
+<rect class="frame" x="7" y="7" width="186" height="238"/>
+</svg><h4>D VLM，逐區塊分流<span>Marker balanced</span></h4><p>同一頁裡，難的區塊才交給 VLM。</p></div>
+<div><svg viewBox="0 0 200 252" role="img" aria-label="做法 D，MinerU standard：整頁都交給模型看。">
+<rect class="page" x="1" y="1" width="198" height="250"/>
+<rect class="see" x="14" y="14" width="172" height="37"/>
+<text x="24" y="38" class="b inv">標題</text>
+<text x="176" y="38" class="s e inv">看</text>
+<rect class="see" x="14" y="61" width="172" height="37"/>
+<text x="24" y="85" class="b inv">內文</text>
+<text x="176" y="85" class="s e inv">看</text>
+<rect class="see" x="14" y="108" width="172" height="37"/>
+<text x="24" y="132" class="b inv">表格</text>
+<text x="176" y="132" class="s e inv">看</text>
+<rect class="see" x="14" y="155" width="172" height="37"/>
+<text x="24" y="179" class="b inv">公式</text>
+<text x="176" y="179" class="s e inv">看</text>
+<rect class="see" x="14" y="202" width="172" height="37"/>
+<text x="24" y="226" class="b inv">掃描頁</text>
+<text x="176" y="226" class="s e inv">看</text>
+</svg><h4>D VLM，依檔位切換<span>MinerU standard</span></h4><p>檔位決定看多少。standard 以上才用 VLM。</p></div>
+</div><figcaption>虛線外框表示會先用版面模型框出整頁的區塊。VLM 是視覺語言模型，能直接看圖寫出文字。</figcaption></figure>
+</section>
+
+<section id="tools">
+<h2><span class="ph">五個工具，</span><span class="ph">五條流水線</span></h2>
+<p>方塊左上角的標籤，是這一步在哪裡運算。虛線框會把資料送到外部，而且另外計費。</p>
+<ul class="key"><li><i class="none"></i>不用模型</li><li><i class="cpu"></i>CPU 模型</li><li><i class="either"></i>CPU 或 GPU 都行</li><li><i class="gpu"></i>建議 GPU</li><li><i class="api"></i>外部付費 API</li></ul>
+
+<div class="tool" id="markitdown">
+<h3>MarkItDown 是格式轉換的總機，PDF 只是其中一條線<small>Microsoft，0.1.10，做法 A</small></h3>
+<p>它把 Office、HTML、圖片、音訊等檔案都轉成 Markdown。PDF 這條線不用模型，只靠文字的對齊位置猜表格。遇到掃描頁，要裝外掛或接雲端服務。</p>
+<figure><svg class="broad" viewBox="0 0 1080 314" role="img" aria-label="MarkItDown 的流程：先判斷檔案類型，PDF 讀文字層，Office 和 HTML 沿用原本結構，圖片與 Azure 選配會呼叫外部付費 API，最後輸出 Markdown。">
+<rect class="io" x="0" y="136" width="104" height="34" rx="4"/>
+<text x="52" y="158" class="b m">任何檔案</text>
+<path class="ln" d="M104 153H128" marker-end="url(#tip)"/>
+<rect class="k-none" x="132" y="121" width="176" height="64"/>
+<rect class="f-none" x="132" y="121" width="62" height="19"/>
+<text x="139" y="135" class="tab">不用模型</text>
+<text x="142" y="159" class="b">判斷檔案類型</text>
+<text x="142" y="178" class="s">副檔名、MIME、內容</text>
+<rect class="k-none" x="400" y="1" width="390" height="64"/>
+<rect class="f-none" x="400" y="1" width="62" height="19"/>
+<text x="407" y="15" class="tab">不用模型</text>
+<text x="410" y="39" class="b">PDF：pdfplumber、pdfminer.six</text>
+<text x="410" y="58" class="s">讀文字層；文字對得齊，才排成表格</text>
+<path class="ln" d="M308 153C354 153 350 33 396 33" marker-end="url(#tip)"/>
+<path class="ln" d="M790 33C840 33 834 153 850 153"/>
+<rect class="k-none" x="400" y="83" width="390" height="64"/>
+<rect class="f-none" x="400" y="83" width="62" height="19"/>
+<text x="407" y="97" class="tab">不用模型</text>
+<text x="410" y="121" class="b">Office、HTML 等</text>
+<text x="410" y="140" class="s">沿用檔案原本的標題、表格、清單</text>
+<path class="ln" d="M308 153C354 153 350 115 396 115" marker-end="url(#tip)"/>
+<path class="ln" d="M790 115C840 115 834 153 850 153"/>
+<rect class="k-api" x="400" y="165" width="390" height="64"/>
+<rect class="f-api" x="400" y="165" width="125" height="19"/>
+<text x="407" y="179" class="tab">外部付費 API・選配</text>
+<text x="410" y="203" class="b">圖片描述、markitdown-ocr 外掛</text>
+<text x="410" y="222" class="s">把圖片送給你設定的視覺 LLM</text>
+<path class="ln dash" d="M308 153C354 153 350 197 396 197" marker-end="url(#tip)"/>
+<path class="ln dash" d="M790 197C840 197 834 153 850 153"/>
+<rect class="k-api" x="400" y="247" width="390" height="64"/>
+<rect class="f-api" x="400" y="247" width="125" height="19"/>
+<text x="407" y="261" class="tab">外部付費 API・選配</text>
+<text x="410" y="285" class="b">Azure 文件服務</text>
+<text x="410" y="304" class="s">整份交給雲端做版面分析和 OCR</text>
+<path class="ln dash" d="M308 153C354 153 350 279 396 279" marker-end="url(#tip)"/>
+<path class="ln dash" d="M790 279C840 279 834 153 850 153"/>
+<path class="ln" d="M850 153H876" marker-end="url(#tip)"/>
+<rect class="io" x="880" y="127" width="199" height="52" rx="4"/>
+<text x="979.5" y="149" class="b m">Markdown</text>
+<text x="979.5" y="168" class="s m">PDF 不附區塊座標</text>
+</svg>
+<svg class="narrow" viewBox="0 0 360 548" role="img" aria-label="MarkItDown 的流程：先判斷檔案類型，PDF 讀文字層，Office 和 HTML 沿用原本結構，圖片與 Azure 選配會呼叫外部付費 API，最後輸出 Markdown。">
+<rect class="io" x="110" y="1" width="140" height="34" rx="4"/>
+<text x="180" y="23" class="b m">任何檔案</text>
+<path class="ln" d="M180 35V52" marker-end="url(#tip)"/>
+<rect class="k-none" x="70" y="56" width="220" height="64"/>
+<rect class="f-none" x="70" y="56" width="62" height="19"/>
+<text x="77" y="70" class="tab">不用模型</text>
+<text x="80" y="94" class="b">判斷檔案類型</text>
+<text x="80" y="113" class="s">副檔名、MIME、內容</text>
+<path class="ln" d="M180 120V133H8V424"/>
+<rect class="k-none" x="34" y="146" width="300" height="64"/>
+<rect class="f-none" x="34" y="146" width="62" height="19"/>
+<text x="41" y="160" class="tab">不用模型</text>
+<text x="44" y="184" class="b">PDF：pdfplumber、pdfminer.six</text>
+<text x="44" y="203" class="s">讀文字層；文字對得齊，才排成表格</text>
+<path class="ln" d="M8 178H30" marker-end="url(#tip)"/>
+<path class="ln" d="M334 178H352"/>
+<rect class="k-none" x="34" y="228" width="300" height="64"/>
+<rect class="f-none" x="34" y="228" width="62" height="19"/>
+<text x="41" y="242" class="tab">不用模型</text>
+<text x="44" y="266" class="b">Office、HTML 等</text>
+<text x="44" y="285" class="s">沿用檔案原本的標題、表格、清單</text>
+<path class="ln" d="M8 260H30" marker-end="url(#tip)"/>
+<path class="ln" d="M334 260H352"/>
+<rect class="k-api" x="34" y="310" width="300" height="64"/>
+<rect class="f-api" x="34" y="310" width="125" height="19"/>
+<text x="41" y="324" class="tab">外部付費 API・選配</text>
+<text x="44" y="348" class="b">圖片描述、markitdown-ocr 外掛</text>
+<text x="44" y="367" class="s">把圖片送給你設定的視覺 LLM</text>
+<path class="ln" d="M8 342H30" marker-end="url(#tip)"/>
+<path class="ln" d="M334 342H352"/>
+<rect class="k-api" x="34" y="392" width="300" height="64"/>
+<rect class="f-api" x="34" y="392" width="125" height="19"/>
+<text x="41" y="406" class="tab">外部付費 API・選配</text>
+<text x="44" y="430" class="b">Azure 文件服務</text>
+<text x="44" y="449" class="s">整份交給雲端做版面分析和 OCR</text>
+<path class="ln" d="M8 424H30" marker-end="url(#tip)"/>
+<path class="ln" d="M334 424H352"/>
+<path class="ln" d="M352 178V472H180"/>
+<path class="ln" d="M180 472V490" marker-end="url(#tip)"/>
+<rect class="io" x="80" y="494" width="200" height="52" rx="4"/>
+<text x="180" y="516" class="b m">Markdown</text>
+<text x="180" y="535" class="s m">PDF 不附區塊座標</text>
+</svg><figcaption>官方自己也說，輸出是給文字分析工具讀的，不一定適合需要高保真的場合。</figcaption></figure>
+</div>
+
+<div class="tool" id="pymupdf4llm">
+<h3>PyMuPDF4LLM 先檢查有沒有字，沒有才做 OCR<small>Artifex，已併入 PyMuPDF 2.x，做法 B</small></h3>
+<p>全程只用 CPU。抓得到字的頁面不做 OCR，乾淨的原文就不會被改壞。從 2.0 起，直接呼叫 <code>Document.to_markdown()</code> 就好。</p>
+<figure><svg class="broad" viewBox="0 0 1080 180" role="img" aria-label="PyMuPDF4LLM 的流程：MuPDF 解析後逐頁檢查有沒有文字，沒有的頁面先做 OCR 並補回頁面，再由 CPU 版面模型判斷標題、分欄、順序和表格。">
+<rect class="io" x="0" y="16" width="80" height="34" rx="4"/>
+<text x="40" y="38" class="b m">PDF</text>
+<path class="ln" d="M80 33H104" marker-end="url(#tip)"/>
+<rect class="k-none" x="108" y="1" width="196" height="64"/>
+<rect class="f-none" x="108" y="1" width="62" height="19"/>
+<text x="115" y="15" class="tab">不用模型</text>
+<text x="118" y="39" class="b">MuPDF 解析</text>
+<text x="118" y="58" class="s">字元、字型、座標、向量</text>
+<path class="ln" d="M304 33H328" marker-end="url(#tip)"/>
+<rect class="ask" x="332" y="5" width="190" height="56" rx="28"/>
+<text x="427" y="29" class="b m">這頁抓得到字嗎？</text>
+<text x="427" y="48" class="s m">逐頁檢查</text>
+<path class="ln" d="M522 33H686" marker-end="url(#tip)"/>
+<text x="604" y="24" class="s m">抓得到</text>
+<path class="ln" d="M427 61V146H446" marker-end="url(#tip)"/>
+<text x="436" y="104" class="s">抓不到</text>
+<rect class="k-cpu" x="450" y="114" width="220" height="64"/>
+<rect class="f-cpu" x="450" y="114" width="35" height="19"/>
+<text x="457" y="128" class="tab">CPU</text>
+<text x="460" y="152" class="b">OCR 補上文字</text>
+<text x="460" y="171" class="s">RapidOCR、Tesseract 等</text>
+<path class="ln" d="M670 146H785V69" marker-end="url(#tip)"/>
+<text x="690" y="138" class="s">補回頁面</text>
+<rect class="k-cpu" x="690" y="1" width="190" height="64"/>
+<rect class="f-cpu" x="690" y="1" width="35" height="19"/>
+<text x="697" y="15" class="tab">CPU</text>
+<text x="700" y="39" class="b">PyMuPDF Layout</text>
+<text x="700" y="58" class="s">標題、分欄、順序、表格</text>
+<path class="ln" d="M880 33H904" marker-end="url(#tip)"/>
+<rect class="io" x="908" y="7" width="171" height="52" rx="4"/>
+<text x="993.5" y="29" class="b m">Markdown、JSON</text>
+<text x="993.5" y="48" class="s m">也能切成 chunks</text>
+</svg>
+<svg class="narrow" viewBox="0 0 360 470" role="img" aria-label="PyMuPDF4LLM 的流程：MuPDF 解析後逐頁檢查有沒有文字，沒有的頁面先做 OCR 並補回頁面，再由 CPU 版面模型判斷標題、分欄、順序和表格。">
+<rect class="io" x="130" y="1" width="100" height="34" rx="4"/>
+<text x="180" y="23" class="b m">PDF</text>
+<path class="ln" d="M180 35V50" marker-end="url(#tip)"/>
+<rect class="k-none" x="60" y="54" width="240" height="64"/>
+<rect class="f-none" x="60" y="54" width="62" height="19"/>
+<text x="67" y="68" class="tab">不用模型</text>
+<text x="70" y="92" class="b">MuPDF 解析</text>
+<text x="70" y="111" class="s">字元、字型、座標、向量</text>
+<path class="ln" d="M180 118V136" marker-end="url(#tip)"/>
+<rect class="ask" x="75" y="140" width="210" height="56" rx="28"/>
+<text x="180" y="164" class="b m">這頁抓得到字嗎？</text>
+<text x="180" y="183" class="s m">逐頁檢查</text>
+<path class="ln" d="M110 196V326" marker-end="url(#tip)"/>
+<text x="56" y="262" class="s">抓得到</text>
+<path class="ln" d="M230 196V226" marker-end="url(#tip)"/>
+<text x="240" y="216" class="s">抓不到</text>
+<rect class="k-cpu" x="130" y="230" width="220" height="64"/>
+<rect class="f-cpu" x="130" y="230" width="35" height="19"/>
+<text x="137" y="244" class="tab">CPU</text>
+<text x="140" y="268" class="b">OCR 補上文字</text>
+<text x="140" y="287" class="s">RapidOCR、Tesseract 等</text>
+<path class="ln" d="M240 294V326" marker-end="url(#tip)"/>
+<text x="250" y="315" class="s">補回頁面</text>
+<rect class="k-cpu" x="50" y="330" width="260" height="64"/>
+<rect class="f-cpu" x="50" y="330" width="35" height="19"/>
+<text x="57" y="344" class="tab">CPU</text>
+<text x="60" y="368" class="b">PyMuPDF Layout</text>
+<text x="60" y="387" class="s">標題、分欄、順序、表格</text>
+<path class="ln" d="M180 394V412" marker-end="url(#tip)"/>
+<rect class="io" x="80" y="416" width="200" height="52" rx="4"/>
+<text x="180" y="438" class="b m">Markdown、JSON</text>
+<text x="180" y="457" class="s m">也能切成 chunks</text>
+</svg><figcaption>OCR 引擎要自己裝，官方推薦 RapidOCR。一個都沒裝，掃描頁就不會有文字。</figcaption></figure>
+</div>
+
+<div class="tool" id="docling">
+<h3>Docling 把工作拆成多站，每一站都能換<small>IBM Research 發起，現屬 LF AI &amp; Data，2.159.2，做法 C</small></h3>
+<p>標準流程由好幾個小模型接力。另一條 VLM 流程，用一個模型看完整頁。兩條都先轉成同一種文件格式 DoclingDocument，後面的程式不用改。</p>
+<figure><svg class="broad" viewBox="0 0 1080 268" role="img" aria-label="Docling 有兩條流程。標準流程依序是 docling-parse、OCR、版面模型、TableFormer、公式與程式碼、組裝。VLM 流程把頁面轉成圖，由 GraniteDocling 等模型寫出 DocTags。兩條都得到 DoclingDocument。">
+<rect class="lane" x="0" y="0" width="1080" height="134" rx="6"/>
+<text x="16" y="26" class="b">標準流程（預設）</text>
+<rect class="k-none" x="16" y="40" width="163" height="82"/>
+<rect class="f-none" x="16" y="40" width="62" height="19"/>
+<text x="23" y="54" class="tab">不用模型</text>
+<text x="26" y="78" class="b">docling-parse</text>
+<text x="26" y="97" class="s">讀出文字和座標</text>
+<text x="26" y="115" class="s">頁面另存成圖</text>
+<path class="ln" d="M179 81H191" marker-end="url(#tip)"/>
+<rect class="k-either" x="193" y="40" width="163" height="82"/>
+<rect class="f-either" x="193" y="40" width="129" height="19"/>
+<text x="200" y="54" class="tab">CPU 或 GPU・需要時</text>
+<text x="203" y="78" class="b">OCR</text>
+<text x="203" y="97" class="s">RapidOCR、</text>
+<text x="203" y="115" class="s">EasyOCR 等</text>
+<path class="ln" d="M356 81H368" marker-end="url(#tip)"/>
+<rect class="k-either" x="370" y="40" width="163" height="82"/>
+<rect class="f-either" x="370" y="40" width="81" height="19"/>
+<text x="377" y="54" class="tab">CPU 或 GPU</text>
+<text x="380" y="78" class="b">版面模型</text>
+<text x="380" y="97" class="s">RT-DETR 系</text>
+<text x="380" y="115" class="s">框出區塊類型</text>
+<path class="ln" d="M533 81H545" marker-end="url(#tip)"/>
+<rect class="k-either" x="547" y="40" width="163" height="82"/>
+<rect class="f-either" x="547" y="40" width="81" height="19"/>
+<text x="554" y="54" class="tab">CPU 或 GPU</text>
+<text x="557" y="78" class="b">TableFormer</text>
+<text x="557" y="97" class="s">看出格子結構</text>
+<text x="557" y="115" class="s">再填回原文字</text>
+<path class="ln" d="M710 81H722" marker-end="url(#tip)"/>
+<rect class="k-either" x="724" y="40" width="163" height="82"/>
+<rect class="f-either" x="724" y="40" width="117" height="19"/>
+<text x="731" y="54" class="tab">CPU 或 GPU・選配</text>
+<text x="734" y="78" class="b">公式、程式碼</text>
+<text x="734" y="97" class="s">公式轉成</text>
+<text x="734" y="115" class="s">LaTeX</text>
+<path class="ln" d="M887 81H899" marker-end="url(#tip)"/>
+<rect class="k-none" x="901" y="40" width="163" height="82"/>
+<rect class="f-none" x="901" y="40" width="62" height="19"/>
+<text x="908" y="54" class="tab">不用模型</text>
+<text x="911" y="78" class="b">組裝</text>
+<text x="911" y="97" class="s">排好閱讀順序</text>
+<text x="911" y="115" class="s">合併結果</text>
+<rect class="lane" x="0" y="150" width="800" height="116" rx="6"/>
+<text x="16" y="176" class="b">VLM 流程（和上面二選一）</text>
+<rect class="k-none" x="16" y="190" width="170" height="64"/>
+<rect class="f-none" x="16" y="190" width="62" height="19"/>
+<text x="23" y="204" class="tab">不用模型</text>
+<text x="26" y="228" class="b">頁面轉成圖</text>
+<text x="26" y="247" class="s">每頁一張</text>
+<path class="ln" d="M186 222H204" marker-end="url(#tip)"/>
+<rect class="k-gpu" x="208" y="190" width="350" height="64"/>
+<rect class="f-gpu" x="208" y="190" width="65" height="19"/>
+<text x="215" y="204" class="tab">建議 GPU</text>
+<text x="218" y="228" class="b">GraniteDocling 258M，或其他 VLM</text>
+<text x="218" y="247" class="s">看整頁，一次寫出 DocTags 標記</text>
+<path class="ln" d="M558 222H576" marker-end="url(#tip)"/>
+<rect class="k-none" x="580" y="190" width="204" height="64"/>
+<rect class="f-none" x="580" y="190" width="62" height="19"/>
+<text x="587" y="204" class="tab">不用模型</text>
+<text x="590" y="228" class="b">解析 DocTags</text>
+<text x="590" y="247" class="s">轉回文件結構</text>
+<path class="ln" d="M982 122V183" marker-end="url(#tip)"/>
+<path class="ln" d="M784 222H866" marker-end="url(#tip)"/>
+<rect class="io" x="870" y="187" width="209" height="70" rx="4"/>
+<text x="974.5" y="209" class="b m">DoclingDocument</text>
+<text x="974.5" y="228" class="s m">再輸出 Markdown、</text>
+<text x="974.5" y="246" class="s m">HTML、JSON</text>
+</svg>
+<svg class="narrow" viewBox="0 0 360 944" role="img" aria-label="Docling 有兩條流程。標準流程依序是 docling-parse、OCR、版面模型、TableFormer、公式與程式碼、組裝。VLM 流程把頁面轉成圖，由 GraniteDocling 等模型寫出 DocTags。兩條都得到 DoclingDocument。">
+<rect class="lane" x="0" y="0" width="334" height="552" rx="6"/>
+<text x="14" y="26" class="b">標準流程（預設）</text>
+<rect class="k-none" x="24" y="38" width="286" height="64"/>
+<rect class="f-none" x="24" y="38" width="62" height="19"/>
+<text x="31" y="52" class="tab">不用模型</text>
+<text x="34" y="76" class="b">docling-parse</text>
+<text x="34" y="95" class="s">讀出文字和座標，頁面另存成圖</text>
+<path class="ln" d="M167 102V118" marker-end="url(#tip)"/>
+<rect class="k-either" x="24" y="122" width="286" height="64"/>
+<rect class="f-either" x="24" y="122" width="129" height="19"/>
+<text x="31" y="136" class="tab">CPU 或 GPU・需要時</text>
+<text x="34" y="160" class="b">OCR</text>
+<text x="34" y="179" class="s">RapidOCR、EasyOCR 等</text>
+<path class="ln" d="M167 186V202" marker-end="url(#tip)"/>
+<rect class="k-either" x="24" y="206" width="286" height="64"/>
+<rect class="f-either" x="24" y="206" width="81" height="19"/>
+<text x="31" y="220" class="tab">CPU 或 GPU</text>
+<text x="34" y="244" class="b">版面模型</text>
+<text x="34" y="263" class="s">RT-DETR 系，框出區塊類型</text>
+<path class="ln" d="M167 270V286" marker-end="url(#tip)"/>
+<rect class="k-either" x="24" y="290" width="286" height="64"/>
+<rect class="f-either" x="24" y="290" width="81" height="19"/>
+<text x="31" y="304" class="tab">CPU 或 GPU</text>
+<text x="34" y="328" class="b">TableFormer</text>
+<text x="34" y="347" class="s">看出格子結構，再填回原文字</text>
+<path class="ln" d="M167 354V370" marker-end="url(#tip)"/>
+<rect class="k-either" x="24" y="374" width="286" height="64"/>
+<rect class="f-either" x="24" y="374" width="117" height="19"/>
+<text x="31" y="388" class="tab">CPU 或 GPU・選配</text>
+<text x="34" y="412" class="b">公式、程式碼</text>
+<text x="34" y="431" class="s">公式轉成 LaTeX</text>
+<path class="ln" d="M167 438V454" marker-end="url(#tip)"/>
+<rect class="k-none" x="24" y="458" width="286" height="64"/>
+<rect class="f-none" x="24" y="458" width="62" height="19"/>
+<text x="31" y="472" class="tab">不用模型</text>
+<text x="34" y="496" class="b">組裝</text>
+<text x="34" y="515" class="s">排好閱讀順序，合併結果</text>
+<rect class="lane" x="0" y="566" width="334" height="288" rx="6"/>
+<text x="14" y="592" class="b">VLM 流程（和上面二選一）</text>
+<rect class="k-none" x="24" y="604" width="286" height="64"/>
+<rect class="f-none" x="24" y="604" width="62" height="19"/>
+<text x="31" y="618" class="tab">不用模型</text>
+<text x="34" y="642" class="b">頁面轉成圖</text>
+<text x="34" y="661" class="s">每頁一張</text>
+<path class="ln" d="M167 668V684" marker-end="url(#tip)"/>
+<rect class="k-gpu" x="24" y="688" width="286" height="64"/>
+<rect class="f-gpu" x="24" y="688" width="65" height="19"/>
+<text x="31" y="702" class="tab">建議 GPU</text>
+<text x="34" y="726" class="b">GraniteDocling 258M 等 VLM</text>
+<text x="34" y="745" class="s">看整頁，一次寫出 DocTags 標記</text>
+<path class="ln" d="M167 752V768" marker-end="url(#tip)"/>
+<rect class="k-none" x="24" y="772" width="286" height="64"/>
+<rect class="f-none" x="24" y="772" width="62" height="19"/>
+<text x="31" y="786" class="tab">不用模型</text>
+<text x="34" y="810" class="b">解析 DocTags</text>
+<text x="34" y="829" class="s">轉回文件結構</text>
+<path class="ln" d="M310 490H350V870H167M310 804H350"/>
+<path class="ln" d="M167 870V886" marker-end="url(#tip)"/>
+<rect class="io" x="47" y="890" width="240" height="52" rx="4"/>
+<text x="167" y="912" class="b m">DoclingDocument</text>
+<text x="167" y="931" class="s m">再輸出 Markdown、HTML、JSON</text>
+</svg><figcaption>OCR 能不能用 GPU，要看選的引擎。表格這一站目前沒有 GPU 批次處理，公式辨識預設關閉。</figcaption></figure>
+</div>
+
+<div class="tool" id="marker">
+<h3>Marker 讓 GPU 只處理難的區塊<small>Datalab，2.2.1，做法 D</small></h3>
+<p>先用 CPU 讀字、框區塊，再逐塊判斷。乾淨的段落直接用文字層，公式、複雜表格和掃描頁才送進 VLM。中文也屬於「難」的那一邊，所以中文文件會用到比較多 GPU。</p>
+<figure><svg class="broad" viewBox="0 0 1080 344" role="img" aria-label="Marker balanced 模式：pdftext 讀文字層，Indra 版面模型框出區塊，再逐區塊判斷難度。簡單的直接用文字層，公式、複雜表格、掃描頁和非拉丁文字交給 Surya 2.5 VLM。">
+<rect class="io" x="0" y="109" width="64" height="34" rx="4"/>
+<text x="32" y="131" class="b m">PDF</text>
+<path class="ln" d="M64 126H80" marker-end="url(#tip)"/>
+<rect class="k-none" x="84" y="85" width="160" height="82"/>
+<rect class="f-none" x="84" y="85" width="62" height="19"/>
+<text x="91" y="99" class="tab">不用模型</text>
+<text x="94" y="123" class="b">pdftext</text>
+<text x="94" y="142" class="s">用 pypdfium2</text>
+<text x="94" y="160" class="s">讀文字層</text>
+<path class="ln" d="M244 126H260" marker-end="url(#tip)"/>
+<rect class="k-cpu" x="264" y="85" width="176" height="82"/>
+<rect class="f-cpu" x="264" y="85" width="35" height="19"/>
+<text x="271" y="99" class="tab">CPU</text>
+<text x="274" y="123" class="b">Indra 版面模型</text>
+<text x="274" y="142" class="s">ONNX，約 29 MB</text>
+<text x="274" y="160" class="s">框出區塊和順序</text>
+<path class="ln" d="M440 126H456" marker-end="url(#tip)"/>
+<rect class="ask" x="460" y="98" width="150" height="56" rx="28"/>
+<text x="535" y="122" class="b m">這塊難嗎？</text>
+<text x="535" y="141" class="s m">逐區塊判斷</text>
+<path class="ln" d="M535 98V38H646" marker-end="url(#tip)"/>
+<text x="546" y="30" class="s">簡單</text>
+<path class="ln" d="M535 154V213H646" marker-end="url(#tip)"/>
+<text x="546" y="205" class="s">難</text>
+<rect class="k-none" x="650" y="6" width="240" height="64"/>
+<rect class="f-none" x="650" y="6" width="62" height="19"/>
+<text x="657" y="20" class="tab">不用模型</text>
+<text x="660" y="44" class="b">直接用文字層</text>
+<text x="660" y="63" class="s">乾淨的拉丁文段落</text>
+<rect class="k-gpu" x="650" y="172" width="240" height="82"/>
+<rect class="f-gpu" x="650" y="172" width="65" height="19"/>
+<text x="657" y="186" class="tab">建議 GPU</text>
+<text x="660" y="210" class="b">Surya 2.5 VLM（0.69B）</text>
+<text x="660" y="229" class="s">公式、複雜表格、掃描頁、</text>
+<text x="660" y="247" class="s">中日韓等非拉丁文字</text>
+<path class="ln" d="M890 38H992V105" marker-end="url(#tip)"/>
+<path class="ln" d="M890 213H992V147" marker-end="url(#tip)"/>
+<rect class="io" x="906" y="109" width="173" height="34" rx="4"/>
+<text x="992.5" y="131" class="b m">Markdown、JSON</text>
+<rect class="k-api" x="724" y="278" width="355" height="64"/>
+<rect class="f-api" x="724" y="278" width="125" height="19"/>
+<text x="731" y="292" class="tab">外部付費 API・選配</text>
+<text x="734" y="316" class="b">--use_llm：請外部 LLM 再修一次</text>
+<text x="734" y="335" class="s">合併跨頁表格、整理行內公式</text>
+<path class="ln dash" d="M1050 278V147" marker-end="url(#tip)"/>
+</svg>
+<svg class="narrow" viewBox="0 0 360 552" role="img" aria-label="Marker balanced 模式：pdftext 讀文字層，Indra 版面模型框出區塊，再逐區塊判斷難度。簡單的直接用文字層，公式、複雜表格、掃描頁和非拉丁文字交給 Surya 2.5 VLM。">
+<rect class="io" x="130" y="1" width="100" height="34" rx="4"/>
+<text x="180" y="23" class="b m">PDF</text>
+<path class="ln" d="M180 35V50" marker-end="url(#tip)"/>
+<rect class="k-none" x="50" y="54" width="260" height="64"/>
+<rect class="f-none" x="50" y="54" width="62" height="19"/>
+<text x="57" y="68" class="tab">不用模型</text>
+<text x="60" y="92" class="b">pdftext</text>
+<text x="60" y="111" class="s">用 pypdfium2 讀文字層</text>
+<path class="ln" d="M180 118V136" marker-end="url(#tip)"/>
+<rect class="k-cpu" x="50" y="140" width="260" height="64"/>
+<rect class="f-cpu" x="50" y="140" width="35" height="19"/>
+<text x="57" y="154" class="tab">CPU</text>
+<text x="60" y="178" class="b">Indra 版面模型</text>
+<text x="60" y="197" class="s">ONNX，約 29 MB；框區塊和順序</text>
+<path class="ln" d="M180 204V222" marker-end="url(#tip)"/>
+<rect class="ask" x="95" y="226" width="170" height="56" rx="28"/>
+<text x="180" y="250" class="b m">這塊難嗎？</text>
+<text x="180" y="269" class="s m">逐區塊判斷</text>
+<path class="ln" d="M125 282V322" marker-end="url(#tip)"/>
+<text x="90" y="307" class="s">簡單</text>
+<path class="ln" d="M235 282V322" marker-end="url(#tip)"/>
+<text x="245" y="307" class="s">難</text>
+<rect class="k-none" x="1" y="326" width="158" height="82"/>
+<rect class="f-none" x="1" y="326" width="62" height="19"/>
+<text x="8" y="340" class="tab">不用模型</text>
+<text x="11" y="364" class="b">直接用文字層</text>
+<text x="11" y="383" class="s">乾淨的</text>
+<text x="11" y="401" class="s">拉丁文段落</text>
+<rect class="k-gpu" x="171" y="326" width="188" height="82"/>
+<rect class="f-gpu" x="171" y="326" width="65" height="19"/>
+<text x="178" y="340" class="tab">建議 GPU</text>
+<text x="181" y="364" class="b">Surya 2.5 VLM</text>
+<text x="181" y="383" class="s">公式、複雜表格、掃描</text>
+<text x="181" y="401" class="s">頁、中日韓等非拉丁字</text>
+<path class="ln" d="M80 408V446H102" marker-end="url(#tip)"/>
+<path class="ln" d="M282 408V446H258" marker-end="url(#tip)"/>
+<rect class="io" x="106" y="429" width="148" height="34" rx="4"/>
+<text x="180" y="451" class="b m">Markdown、JSON</text>
+<path class="ln dash" d="M180 486V467" marker-end="url(#tip)"/>
+<rect class="k-api" x="30" y="486" width="300" height="64"/>
+<rect class="f-api" x="30" y="486" width="125" height="19"/>
+<text x="37" y="500" class="tab">外部付費 API・選配</text>
+<text x="40" y="524" class="b">--use_llm：請外部 LLM 再修一次</text>
+<text x="40" y="543" class="s">合併跨頁表格、整理行內公式</text>
+</svg><figcaption>圖中是有 GPU 時預設的 balanced 模式。VLM 跑在獨立的推論伺服器上：NVIDIA 用 vLLM，其他平台用 llama.cpp。</figcaption></figure>
+<div class="scroll" tabindex="0" role="region" aria-label="Marker 的四種模式"><table><thead><tr><th>模式</th><th>怎麼處理</th><th>硬體</th></tr></thead><tbody>
+<tr><th><code>no_ocr</code></th><td data-l="怎麼處理">文字層加版面模型，完全不做 OCR</td><td data-l="硬體">CPU</td></tr>
+<tr><th><code>fast</code></th><td data-l="怎麼處理">再加上 Indra 的輕量 OCR，沒有 GPU 時的預設</td><td data-l="硬體">CPU，或 Apple 晶片</td></tr>
+<tr><th><code>balanced</code></th><td data-l="怎麼處理">難的區塊交給 VLM，有 GPU 時的預設</td><td data-l="硬體">GPU 加 CPU</td></tr>
+<tr><th><code>vllm</code></th><td data-l="怎麼處理">每一頁都交給 VLM</td><td data-l="硬體">GPU</td></tr>
+</tbody></table></div>
+</div>
+
+<div class="tool" id="mineru">
+<h3>MinerU 用四個檔位，讓你決定要花多少算力<small>OpenDataLab，4.5.6，做法 D</small></h3>
+<p>它最初是為了整理大模型的訓練語料而做，強項是論文、公式和掃描檔。flash 幾乎不用模型，basic 用小模型，standard 以上才加入 VLM。</p>
+<figure><svg class="broad" viewBox="0 0 1080 458" role="img" aria-label="MinerU 依檔位走不同路線。flash 原生解析，信心低才用版面模型；basic 用四種小模型；standard 和 advanced 再加上 VLM，先看縮圖找區塊，再裁原圖細讀。">
+<rect class="io" x="0" y="206" width="104" height="52" rx="4"/>
+<text x="52" y="228" class="b m">PDF、圖片</text>
+<text x="52" y="247" class="s m">Office 等</text>
+<path class="ln" d="M104 232H120" marker-end="url(#tip)"/>
+<rect class="ask" x="124" y="204" width="116" height="56" rx="28"/>
+<text x="182" y="228" class="b m">選檔位</text>
+<text x="182" y="247" class="s m">速度換品質</text>
+<path class="ln" d="M240 232C266 232 254 56 278 56" marker-end="url(#tip)"/>
+<path class="ln" d="M240 232C266 232 254 222 278 222" marker-end="url(#tip)"/>
+<path class="ln" d="M240 232C266 232 254 392 278 392" marker-end="url(#tip)"/>
+<rect class="lane" x="282" y="0" width="630" height="112" rx="6"/>
+<text x="296" y="26" class="b">flash</text>
+<text x="342" y="26" class="s">Office 檔一律走這條</text>
+<rect class="k-none" x="296" y="38" width="240" height="64"/>
+<rect class="f-none" x="296" y="38" width="62" height="19"/>
+<text x="303" y="52" class="tab">不用模型</text>
+<text x="306" y="76" class="b">DocVortex 原生解析</text>
+<text x="306" y="95" class="s">附上版面信心分數</text>
+<path class="ln" d="M536 70H552" marker-end="url(#tip)"/>
+<rect class="k-either" x="556" y="38" width="342" height="64"/>
+<rect class="f-either" x="556" y="38" width="129" height="19"/>
+<text x="563" y="52" class="tab">CPU 或 GPU・需要時</text>
+<text x="566" y="76" class="b">PP-DocLayoutV4、Flash OCR</text>
+<text x="566" y="95" class="s">信心低於 0.90 或掃描頁才用</text>
+<rect class="lane" x="282" y="126" width="630" height="194" rx="6"/>
+<text x="296" y="152" class="b">basic</text>
+<text x="346" y="152" class="s">四種小模型，合計約 400 MB</text>
+<rect class="k-either" x="296" y="164" width="296" height="64"/>
+<rect class="f-either" x="296" y="164" width="81" height="19"/>
+<text x="303" y="178" class="tab">CPU 或 GPU</text>
+<text x="306" y="202" class="b">版面</text>
+<text x="306" y="221" class="s">PP-DocLayout</text>
+<rect class="k-either" x="602" y="164" width="296" height="64"/>
+<rect class="f-either" x="602" y="164" width="81" height="19"/>
+<text x="609" y="178" class="tab">CPU 或 GPU</text>
+<text x="612" y="202" class="b">文字</text>
+<text x="612" y="221" class="s">PP-OCRv6</text>
+<rect class="k-either" x="296" y="238" width="296" height="64"/>
+<rect class="f-either" x="296" y="238" width="81" height="19"/>
+<text x="303" y="252" class="tab">CPU 或 GPU</text>
+<text x="306" y="276" class="b">公式</text>
+<text x="306" y="295" class="s">PP-FormulaNet Plus</text>
+<rect class="k-either" x="602" y="238" width="296" height="64"/>
+<rect class="f-either" x="602" y="238" width="81" height="19"/>
+<text x="609" y="252" class="tab">CPU 或 GPU</text>
+<text x="612" y="276" class="b">表格</text>
+<text x="612" y="295" class="s">UNet、LynxTSR</text>
+<rect class="lane" x="282" y="334" width="630" height="122" rx="6"/>
+<text x="296" y="360" class="b">standard、advanced</text>
+<text x="440" y="360" class="s">小模型加上 VLM（1.2B）</text>
+<rect class="k-gpu" x="296" y="376" width="290" height="64"/>
+<rect class="f-gpu" x="296" y="376" width="65" height="19"/>
+<text x="303" y="390" class="tab">建議 GPU</text>
+<text x="306" y="414" class="b">先看縮圖</text>
+<text x="306" y="433" class="s">1036×1036，找出區塊和閱讀順序</text>
+<path class="ln" d="M586 408H604" marker-end="url(#tip)"/>
+<rect class="k-gpu" x="608" y="376" width="290" height="64"/>
+<rect class="f-gpu" x="608" y="376" width="65" height="19"/>
+<text x="615" y="390" class="tab">建議 GPU</text>
+<text x="618" y="414" class="b">再裁原圖細讀</text>
+<text x="618" y="433" class="s">逐塊認出文字、LaTeX、表格</text>
+<path class="ln" d="M912 56C934 56 918 232 938 232" marker-end="url(#tip)"/>
+<path class="ln" d="M912 222C934 222 918 232 938 232" marker-end="url(#tip)"/>
+<path class="ln" d="M912 392C934 392 918 232 938 232" marker-end="url(#tip)"/>
+<rect class="io" x="942" y="197" width="137" height="70" rx="4"/>
+<text x="1010.5" y="219" class="b m">Markdown</text>
+<text x="1010.5" y="238" class="s m">JSON 另附</text>
+<text x="1010.5" y="256" class="s m">頁碼、區塊座標</text>
+</svg>
+<svg class="narrow" viewBox="0 0 360 798" role="img" aria-label="MinerU 依檔位走不同路線。flash 原生解析，信心低才用版面模型；basic 用四種小模型；standard 和 advanced 再加上 VLM，先看縮圖找區塊，再裁原圖細讀。">
+<rect class="io" x="20" y="3" width="130" height="52" rx="4"/>
+<text x="85" y="25" class="b m">PDF、圖片</text>
+<text x="85" y="44" class="s m">Office 等</text>
+<path class="ln" d="M150 29H184" marker-end="url(#tip)"/>
+<rect class="ask" x="188" y="1" width="150" height="56" rx="28"/>
+<text x="263" y="25" class="b m">選檔位</text>
+<text x="263" y="44" class="s m">速度換品質</text>
+<path class="ln" d="M263 57V70H6V592"/>
+<path class="ln" d="M6 150H22" marker-end="url(#tip)"/>
+<path class="ln" d="M6 368H22" marker-end="url(#tip)"/>
+<path class="ln" d="M6 592H22" marker-end="url(#tip)"/>
+<rect class="lane" x="26" y="84" width="316" height="190" rx="6"/>
+<text x="38" y="108" class="b">flash</text>
+<text x="82" y="108" class="s">Office 檔一律走這條</text>
+<rect class="k-none" x="38" y="118" width="292" height="64"/>
+<rect class="f-none" x="38" y="118" width="62" height="19"/>
+<text x="45" y="132" class="tab">不用模型</text>
+<text x="48" y="156" class="b">DocVortex 原生解析</text>
+<text x="48" y="175" class="s">附上版面信心分數</text>
+<path class="ln" d="M184 182V194" marker-end="url(#tip)"/>
+<rect class="k-either" x="38" y="198" width="292" height="64"/>
+<rect class="f-either" x="38" y="198" width="129" height="19"/>
+<text x="45" y="212" class="tab">CPU 或 GPU・需要時</text>
+<text x="48" y="236" class="b">PP-DocLayoutV4、Flash OCR</text>
+<text x="48" y="255" class="s">信心低於 0.90 或掃描頁才用</text>
+<rect class="lane" x="26" y="286" width="316" height="190" rx="6"/>
+<text x="38" y="310" class="b">basic</text>
+<text x="86" y="310" class="s">四種小模型，合計約 400 MB</text>
+<rect class="k-either" x="38" y="322" width="142" height="64"/>
+<rect class="f-either" x="38" y="322" width="81" height="19"/>
+<text x="45" y="336" class="tab">CPU 或 GPU</text>
+<text x="48" y="360" class="b">版面</text>
+<text x="48" y="379" class="s">PP-DocLayout</text>
+<rect class="k-either" x="188" y="322" width="142" height="64"/>
+<rect class="f-either" x="188" y="322" width="81" height="19"/>
+<text x="195" y="336" class="tab">CPU 或 GPU</text>
+<text x="198" y="360" class="b">文字</text>
+<text x="198" y="379" class="s">PP-OCRv6</text>
+<rect class="k-either" x="38" y="396" width="142" height="64"/>
+<rect class="f-either" x="38" y="396" width="81" height="19"/>
+<text x="45" y="410" class="tab">CPU 或 GPU</text>
+<text x="48" y="434" class="b">公式</text>
+<text x="48" y="453" class="s">PP-FormulaNet Plus</text>
+<rect class="k-either" x="188" y="396" width="142" height="64"/>
+<rect class="f-either" x="188" y="396" width="81" height="19"/>
+<text x="195" y="410" class="tab">CPU 或 GPU</text>
+<text x="198" y="434" class="b">表格</text>
+<text x="198" y="453" class="s">UNet、LynxTSR</text>
+<rect class="lane" x="26" y="488" width="316" height="220" rx="6"/>
+<text x="38" y="512" class="b">standard、advanced</text>
+<text x="38" y="532" class="s">小模型加上 VLM（1.2B）</text>
+<rect class="k-gpu" x="38" y="546" width="292" height="64"/>
+<rect class="f-gpu" x="38" y="546" width="65" height="19"/>
+<text x="45" y="560" class="tab">建議 GPU</text>
+<text x="48" y="584" class="b">先看縮圖</text>
+<text x="48" y="603" class="s">1036×1036，找出區塊和閱讀順序</text>
+<path class="ln" d="M184 610V628" marker-end="url(#tip)"/>
+<rect class="k-gpu" x="38" y="632" width="292" height="64"/>
+<rect class="f-gpu" x="38" y="632" width="65" height="19"/>
+<text x="45" y="646" class="tab">建議 GPU</text>
+<text x="48" y="670" class="b">再裁原圖細讀</text>
+<text x="48" y="689" class="s">逐塊認出文字、LaTeX、表格</text>
+<path class="ln" d="M342 179H354V722H184M342 381H354M342 598H354"/>
+<path class="ln" d="M184 722V738" marker-end="url(#tip)"/>
+<rect class="io" x="64" y="742" width="240" height="52" rx="4"/>
+<text x="184" y="764" class="b m">Markdown</text>
+<text x="184" y="783" class="s m">JSON 另附頁碼和區塊座標</text>
+</svg><figcaption>advanced 和 standard 共用同一套模型，但做更多推論。「先看縮圖、再裁原圖」的兩階段設計，出自 MinerU2.5 論文。</figcaption></figure>
+</div>
+</section>
+
+<section id="links">
+<h2><span class="ph">拆開來看，</span><span class="ph">它們用的零件很像</span></h2>
+<p>要處理的工作都一樣：讀文字、看版面、做 OCR。差別在每一站選了什麼零件，以及做到哪一站為止。</p>
+<figure><svg class="broad" viewBox="0 0 1080 518" role="img" aria-label="五個工具的零件對照。共用同一元件的有：Marker 和 MinerU 的 pypdfium2，PyMuPDF4LLM 和 Docling 的 RapidOCR 與 Tesseract，以及 Docling、Marker、MinerU 的 vLLM。後三者也都提供快速檔加 VLM 檔和 Agent skill；MarkItDown 和 Docling 提供 MCP。">
+<text x="232" y="20" class="b m">MarkItDown</text>
+<text x="420" y="20" class="b m">PyMuPDF4LLM</text>
+<text x="608" y="20" class="b m">Docling</text>
+<text x="796" y="20" class="b m">Marker</text>
+<text x="984" y="20" class="b m">MinerU</text>
+<text x="0" y="64" class="b">讀文字層</text>
+<path class="share" d="M796 78V94H984V78"/>
+<rect class="shl" x="850" y="84" width="80" height="20" rx="10"/>
+<text x="890" y="98" class="tab m">pypdfium2</text>
+<rect class="node" x="152" y="40" width="160" height="38" rx="4"/>
+<text x="232" y="64" class="m">pdfplumber 等</text>
+<rect class="node" x="340" y="40" width="160" height="38" rx="4"/>
+<text x="420" y="64" class="m">MuPDF</text>
+<rect class="node" x="528" y="40" width="160" height="38" rx="4"/>
+<text x="608" y="64" class="m">docling-parse</text>
+<rect class="node" x="716" y="40" width="160" height="38" rx="4"/>
+<text x="796" y="64" class="m">pdftext</text>
+<rect class="node" x="904" y="40" width="160" height="38" rx="4"/>
+<text x="984" y="64" class="m">DocVortex 等</text>
+<text x="0" y="142" class="b">版面模型</text>
+<text x="232" y="142" class="s m">—</text>
+<rect class="node" x="340" y="118" width="160" height="38" rx="4"/>
+<text x="420" y="142" class="m">PyMuPDF Layout</text>
+<rect class="node" x="528" y="118" width="160" height="38" rx="4"/>
+<text x="608" y="142" class="m">RT-DETR 系</text>
+<rect class="node" x="716" y="118" width="160" height="38" rx="4"/>
+<text x="796" y="142" class="m">Indra</text>
+<rect class="node" x="904" y="118" width="160" height="38" rx="4"/>
+<text x="984" y="142" class="m">PP-DocLayout</text>
+<text x="0" y="196" class="b">OCR</text>
+<path class="share" d="M420 210V226H608V210"/>
+<rect class="shl" x="441" y="216" width="146" height="20" rx="10"/>
+<text x="514" y="230" class="tab m">RapidOCR、Tesseract</text>
+<rect class="node" x="152" y="172" width="160" height="38" rx="4"/>
+<text x="232" y="196" class="m">LLM 外掛</text>
+<rect class="node" x="340" y="172" width="160" height="38" rx="4"/>
+<text x="420" y="196" class="m">依安裝自動挑</text>
+<rect class="node" x="528" y="172" width="160" height="38" rx="4"/>
+<text x="608" y="196" class="m">引擎可替換</text>
+<rect class="node" x="716" y="172" width="160" height="38" rx="4"/>
+<text x="796" y="196" class="m">Indra、Surya</text>
+<rect class="node" x="904" y="172" width="160" height="38" rx="4"/>
+<text x="984" y="196" class="m">PP-OCRv6</text>
+<text x="0" y="274" class="b">文件 VLM</text>
+<text x="232" y="274" class="s m">—</text>
+<text x="420" y="274" class="s m">—</text>
+<rect class="node" x="528" y="250" width="160" height="38" rx="4"/>
+<text x="608" y="274" class="m">GraniteDocling</text>
+<rect class="node" x="716" y="250" width="160" height="38" rx="4"/>
+<text x="796" y="274" class="m">Surya 2.5</text>
+<rect class="node" x="904" y="250" width="160" height="38" rx="4"/>
+<text x="984" y="274" class="m">MinerU2.5</text>
+<text x="0" y="328" class="b">推論伺服器</text>
+<path class="share" d="M608 342V358H984V342"/>
+<path class="share" d="M796 342V358"/>
+<rect class="shl" x="679.5" y="348" width="45" height="20" rx="10"/>
+<text x="702" y="362" class="tab m">vLLM</text>
+<text x="232" y="328" class="s m">—</text>
+<text x="420" y="328" class="s m">—</text>
+<rect class="node" x="528" y="304" width="160" height="38" rx="4"/>
+<text x="608" y="328" class="m">vLLM、Ollama 等</text>
+<rect class="node" x="716" y="304" width="160" height="38" rx="4"/>
+<text x="796" y="328" class="m">vLLM、llama.cpp</text>
+<rect class="node" x="904" y="304" width="160" height="38" rx="4"/>
+<text x="984" y="328" class="m">vLLM 等</text>
+<path class="rule" d="M0 378H1080"/>
+<text x="0" y="420" class="b">快速檔加 VLM 檔</text>
+<text x="232" y="420" class="s m">—</text>
+<text x="420" y="420" class="s m">—</text>
+<rect class="node" x="528" y="396" width="160" height="38" rx="4"/>
+<text x="608" y="420" class="m">兩條流程</text>
+<rect class="node" x="716" y="396" width="160" height="38" rx="4"/>
+<text x="796" y="420" class="m">四種模式</text>
+<rect class="node" x="904" y="396" width="160" height="38" rx="4"/>
+<text x="984" y="420" class="m">四個檔位</text>
+<text x="0" y="474" class="b">Agent 介面</text>
+<path class="share" d="M608 488V504H984V488"/>
+<path class="share" d="M796 488V504"/>
+<rect class="shl" x="655.5" y="494" width="93" height="20" rx="10"/>
+<text x="702" y="508" class="tab m">Agent skill</text>
+<rect class="node" x="152" y="450" width="160" height="38" rx="4"/>
+<text x="232" y="474" class="m">MCP</text>
+<text x="420" y="474" class="s m">—</text>
+<rect class="node" x="528" y="450" width="160" height="38" rx="4"/>
+<text x="608" y="474" class="m">MCP、skill</text>
+<rect class="node" x="716" y="450" width="160" height="38" rx="4"/>
+<text x="796" y="474" class="m">skill</text>
+<rect class="node" x="904" y="450" width="160" height="38" rx="4"/>
+<text x="984" y="474" class="m">skill</text>
+</svg>
+<svg class="narrow" viewBox="0 0 360 1145" role="img" aria-label="五個工具的零件對照。共用同一元件的有：Marker 和 MinerU 的 pypdfium2，PyMuPDF4LLM 和 Docling 的 RapidOCR 與 Tesseract，以及 Docling、Marker、MinerU 的 vLLM。後三者也都提供快速檔加 VLM 檔和 Agent skill；MarkItDown 和 Docling 提供 MCP。">
+<text x="0" y="18" class="b">讀文字層</text>
+<rect class="node" x="1" y="29" width="262" height="27" rx="4"/>
+<text x="10" y="47" class="s">MarkItDown</text>
+<text x="254" y="47" class="e">pdfplumber 等</text>
+<rect class="node" x="1" y="61" width="262" height="27" rx="4"/>
+<text x="10" y="79" class="s">PyMuPDF4LLM</text>
+<text x="254" y="79" class="e">MuPDF</text>
+<rect class="node" x="1" y="93" width="262" height="27" rx="4"/>
+<text x="10" y="111" class="s">Docling</text>
+<text x="254" y="111" class="e">docling-parse</text>
+<rect class="node" x="1" y="125" width="262" height="27" rx="4"/>
+<text x="10" y="143" class="s">Marker</text>
+<text x="254" y="143" class="e">pdftext</text>
+<rect class="node" x="1" y="157" width="262" height="27" rx="4"/>
+<text x="10" y="175" class="s">MinerU</text>
+<text x="254" y="175" class="e">DocVortex 等</text>
+<path class="share" d="M263 138.5H280V170.5H263"/>
+<text x="287" y="159.5" class="sb">pypdfium2</text>
+<text x="0" y="217" class="b">版面模型</text>
+<rect class="node" x="1" y="228" width="262" height="27" rx="4"/>
+<text x="10" y="246" class="s">PyMuPDF4LLM</text>
+<text x="254" y="246" class="e">PyMuPDF Layout</text>
+<rect class="node" x="1" y="260" width="262" height="27" rx="4"/>
+<text x="10" y="278" class="s">Docling</text>
+<text x="254" y="278" class="e">RT-DETR 系</text>
+<rect class="node" x="1" y="292" width="262" height="27" rx="4"/>
+<text x="10" y="310" class="s">Marker</text>
+<text x="254" y="310" class="e">Indra</text>
+<rect class="node" x="1" y="324" width="262" height="27" rx="4"/>
+<text x="10" y="342" class="s">MinerU</text>
+<text x="254" y="342" class="e">PP-DocLayout</text>
+<text x="0" y="384" class="b">OCR</text>
+<rect class="node" x="1" y="395" width="262" height="27" rx="4"/>
+<text x="10" y="413" class="s">MarkItDown</text>
+<text x="254" y="413" class="e">LLM 外掛</text>
+<rect class="node" x="1" y="427" width="262" height="27" rx="4"/>
+<text x="10" y="445" class="s">PyMuPDF4LLM</text>
+<text x="254" y="445" class="e">依安裝自動挑</text>
+<rect class="node" x="1" y="459" width="262" height="27" rx="4"/>
+<text x="10" y="477" class="s">Docling</text>
+<text x="254" y="477" class="e">引擎可替換</text>
+<rect class="node" x="1" y="491" width="262" height="27" rx="4"/>
+<text x="10" y="509" class="s">Marker</text>
+<text x="254" y="509" class="e">Indra、Surya</text>
+<rect class="node" x="1" y="523" width="262" height="27" rx="4"/>
+<text x="10" y="541" class="s">MinerU</text>
+<text x="254" y="541" class="e">PP-OCRv6</text>
+<path class="share" d="M263 440.5H280V472.5H263"/>
+<text x="287" y="452.5" class="sb">RapidOCR</text>
+<text x="287" y="470.5" class="sb">Tesseract</text>
+<text x="0" y="583" class="b">文件 VLM</text>
+<rect class="node" x="1" y="594" width="262" height="27" rx="4"/>
+<text x="10" y="612" class="s">Docling</text>
+<text x="254" y="612" class="e">GraniteDocling</text>
+<rect class="node" x="1" y="626" width="262" height="27" rx="4"/>
+<text x="10" y="644" class="s">Marker</text>
+<text x="254" y="644" class="e">Surya 2.5</text>
+<rect class="node" x="1" y="658" width="262" height="27" rx="4"/>
+<text x="10" y="676" class="s">MinerU</text>
+<text x="254" y="676" class="e">MinerU2.5</text>
+<text x="0" y="718" class="b">推論伺服器</text>
+<rect class="node" x="1" y="729" width="262" height="27" rx="4"/>
+<text x="10" y="747" class="s">Docling</text>
+<text x="254" y="747" class="e">vLLM、Ollama 等</text>
+<rect class="node" x="1" y="761" width="262" height="27" rx="4"/>
+<text x="10" y="779" class="s">Marker</text>
+<text x="254" y="779" class="e">vLLM、llama.cpp</text>
+<rect class="node" x="1" y="793" width="262" height="27" rx="4"/>
+<text x="10" y="811" class="s">MinerU</text>
+<text x="254" y="811" class="e">vLLM 等</text>
+<path class="share" d="M263 742.5H280V806.5H263"/>
+<path class="share" d="M263 774.5H280"/>
+<text x="287" y="779.5" class="sb">vLLM</text>
+<path class="rule" d="M0 837H360"/>
+<text x="0" y="867" class="b">快速檔加 VLM 檔</text>
+<rect class="node" x="1" y="878" width="262" height="27" rx="4"/>
+<text x="10" y="896" class="s">Docling</text>
+<text x="254" y="896" class="e">兩條流程</text>
+<rect class="node" x="1" y="910" width="262" height="27" rx="4"/>
+<text x="10" y="928" class="s">Marker</text>
+<text x="254" y="928" class="e">四種模式</text>
+<rect class="node" x="1" y="942" width="262" height="27" rx="4"/>
+<text x="10" y="960" class="s">MinerU</text>
+<text x="254" y="960" class="e">四個檔位</text>
+<text x="0" y="1002" class="b">Agent 介面</text>
+<rect class="node" x="1" y="1013" width="262" height="27" rx="4"/>
+<text x="10" y="1031" class="s">MarkItDown</text>
+<text x="254" y="1031" class="e">MCP</text>
+<rect class="node" x="1" y="1045" width="262" height="27" rx="4"/>
+<text x="10" y="1063" class="s">Docling</text>
+<text x="254" y="1063" class="e">MCP、skill</text>
+<rect class="node" x="1" y="1077" width="262" height="27" rx="4"/>
+<text x="10" y="1095" class="s">Marker</text>
+<text x="254" y="1095" class="e">skill</text>
+<rect class="node" x="1" y="1109" width="262" height="27" rx="4"/>
+<text x="10" y="1127" class="s">MinerU</text>
+<text x="254" y="1127" class="e">skill</text>
+<path class="share" d="M263 1058.5H280V1122.5H263"/>
+<path class="share" d="M263 1090.5H280"/>
+<text x="287" y="1086.5" class="sb">Agent</text>
+<text x="287" y="1104.5" class="sb">skill</text>
+</svg><figcaption>粗線表示用了同一個元件，或支援同一種介面。沒有粗線的同一列，是功能相同、各自實作。沒列出或標「—」的，表示沒有這一項，或這次沒有查到。</figcaption></figure>
+<div class="pair" style="margin-top:28px">
+<div><h3>三個工具都有快速檔和 VLM 檔</h3><p>Docling、Marker、MinerU 都能在同一套工具裡切換。所以選檔位，和選工具一樣重要。</p></div>
+<div><h3>Agent 介面只管呼叫，不管解析</h3><p>MCP 和 skill 是教 AI agent 怎麼使用工具。真正解析 PDF 的，還是上面那些零件。</p></div>
+</div>
+</section>
+
+<section id="cost">
+<h2><span class="ph">同一台機器上，</span><span class="ph">快慢也能差到幾百倍</span></h2>
+<p>把每秒頁數換算成 10 萬頁要跑多久，差距就很清楚。機器小時乘上你的機器時薪，就是大概的運算成本，外部 API 另計。</p>
+<ul class="key"><li><i class="dot cpu"></i>只用 CPU</li><li><i class="dot gpu"></i>單張 GPU</li><li><i class="dot m4"></i>Apple M4，沒註明是否用 GPU</li></ul>
+<figure><svg class="broad" viewBox="0 0 1080 590" role="img" aria-label="吞吐量點圖，分三組來源。10 萬頁所需時間從 Marker no_ocr 的 0.5 小時，到舊版 Marker 在 Apple M4 上的 1,498 小時。">
+<text x="170" y="16" class="sb">每秒頁數（對數刻度）</text>
+<text x="1078" y="16" class="sb e">10 萬頁要幾小時</text>
+<text x="0" y="52" class="b">opendataloader-bench：同一台 Apple M4，都是舊版工具</text>
+<path class="grid" d="M170.0 64V194"/>
+<path class="grid" d="M350.0 64V194"/>
+<path class="grid" d="M530.0 64V194"/>
+<path class="grid" d="M710.0 64V194"/>
+<path class="grid" d="M890.0 64V194"/>
+<text x="0" y="82" class="s">PyMuPDF4LLM 0.2.0</text>
+<path class="stem" d="M170 77H717.5"/>
+<circle class="d-m4" cx="717.5" cy="77" r="6"/>
+<text x="730" y="82" class="s halo">11.0</text>
+<text x="1078" y="82" class="b e">2.5</text>
+<text x="0" y="108" class="s">MarkItDown 0.1.5</text>
+<path class="stem" d="M170 103H699.8"/>
+<circle class="d-m4" cx="699.8" cy="103" r="6"/>
+<text x="713" y="108" class="s halo">8.8</text>
+<text x="1078" y="108" class="b e">3.2</text>
+<text x="0" y="134" class="s">Docling 2.84.0</text>
+<path class="stem" d="M170 129H551.2"/>
+<circle class="d-m4" cx="551.2" cy="129" r="6"/>
+<text x="564" y="134" class="s halo">1.3</text>
+<text x="1078" y="134" class="b e">21</text>
+<text x="0" y="160" class="s">MinerU 2.7.0</text>
+<path class="stem" d="M170 155H390.4"/>
+<circle class="d-m4" cx="390.4" cy="155" r="6"/>
+<text x="403" y="160" class="s halo">0.17</text>
+<text x="1078" y="160" class="b e">166</text>
+<text x="0" y="186" class="s">Marker 1.10.1</text>
+<path class="stem" d="M170 181H218.3"/>
+<circle class="d-m4" cx="218.3" cy="181" r="6"/>
+<text x="231" y="186" class="s halo">0.019</text>
+<text x="1078" y="186" class="b e">1,498</text>
+<text x="0" y="224" class="b">Docling 官方 GPU 指南：192 頁 PDF，標準流程沒開 OCR</text>
+<path class="grid" d="M170.0 236V366"/>
+<path class="grid" d="M350.0 236V366"/>
+<path class="grid" d="M530.0 236V366"/>
+<path class="grid" d="M710.0 236V366"/>
+<path class="grid" d="M890.0 236V366"/>
+<text x="0" y="254" class="s">標準，RTX 5090</text>
+<path class="stem" d="M170 249H691.6"/>
+<circle class="d-gpu" cx="691.6" cy="249" r="6"/>
+<text x="705" y="254" class="s halo">7.9</text>
+<text x="1078" y="254" class="b e">3.5</text>
+<text x="0" y="280" class="s">標準，RTX 5070</text>
+<path class="stem" d="M170 275H642.2"/>
+<circle class="d-gpu" cx="642.2" cy="275" r="6"/>
+<text x="655" y="280" class="s halo">4.2</text>
+<text x="1078" y="280" class="b e">6.6</text>
+<text x="0" y="306" class="s">VLM，RTX 5090</text>
+<path class="stem" d="M170 301H634.4"/>
+<circle class="d-gpu" cx="634.4" cy="301" r="6"/>
+<text x="647" y="306" class="s halo">3.8</text>
+<text x="1078" y="306" class="b e">7.3</text>
+<text x="0" y="332" class="s">標準，L40S</text>
+<path class="stem" d="M170 327H618.4"/>
+<circle class="d-gpu" cx="618.4" cy="327" r="6"/>
+<text x="631" y="332" class="s halo">3.1</text>
+<text x="1078" y="332" class="b e">9.0</text>
+<text x="0" y="358" class="s">標準，只用 CPU</text>
+<path class="stem" d="M170 353H561.7"/>
+<circle class="d-cpu" cx="561.7" cy="353" r="6"/>
+<text x="575" y="358" class="s halo">1.5</text>
+<text x="1078" y="358" class="b e">19</text>
+<text x="0" y="396" class="b">Marker README：Datalab 自測，單機持續吞吐</text>
+<path class="grid" d="M170.0 408V564"/>
+<path class="grid" d="M350.0 408V564"/>
+<path class="grid" d="M530.0 408V564"/>
+<path class="grid" d="M710.0 408V564"/>
+<path class="grid" d="M890.0 408V564"/>
+<text x="0" y="426" class="s">Marker no_ocr</text>
+<path class="stem" d="M170 421H846.1"/>
+<circle class="d-cpu" cx="846.1" cy="421" r="6"/>
+<text x="859" y="426" class="s halo">57.0</text>
+<text x="1078" y="426" class="b e">0.5</text>
+<text x="0" y="452" class="s">Marker fast</text>
+<path class="stem" d="M170 447H777.1"/>
+<circle class="d-cpu" cx="777.1" cy="447" r="6"/>
+<text x="790" y="452" class="s halo">23.6</text>
+<text x="1078" y="452" class="b e">1.2</text>
+<text x="0" y="478" class="s">Marker balanced</text>
+<path class="stem" d="M170 473H751.0"/>
+<circle class="d-gpu" cx="751.0" cy="473" r="6"/>
+<text x="764" y="478" class="s halo">16.9</text>
+<text x="1078" y="478" class="b e">1.6</text>
+<text x="0" y="504" class="s">Marker vllm</text>
+<path class="stem" d="M170 499H647.6"/>
+<circle class="d-gpu" cx="647.6" cy="499" r="6"/>
+<text x="661" y="504" class="s halo">4.5</text>
+<text x="1078" y="504" class="b e">6.2</text>
+<text x="0" y="530" class="s">Docling</text>
+<path class="stem" d="M170 525H588.0"/>
+<circle class="d-gpu" cx="588.0" cy="525" r="6"/>
+<text x="601" y="530" class="s halo">2.1</text>
+<text x="1078" y="530" class="b e">13</text>
+<text x="0" y="556" class="s">MinerU 2.5-Pro</text>
+<path class="stem" d="M170 551H481.8"/>
+<circle class="d-gpu" cx="481.8" cy="551" r="6"/>
+<text x="495" y="556" class="s halo">0.54</text>
+<text x="1078" y="556" class="b e">51</text>
+<text x="170" y="582" class="s m">0.01</text>
+<text x="350" y="582" class="s m">0.1</text>
+<text x="530" y="582" class="s m">1</text>
+<text x="710" y="582" class="s m">10</text>
+<text x="890" y="582" class="s m">100</text>
+</svg>
+<svg class="narrow" viewBox="0 0 360 648" role="img" aria-label="吞吐量點圖，分三組來源。10 萬頁所需時間從 Marker no_ocr 的 0.5 小時，到舊版 Marker 在 Apple M4 上的 1,498 小時。">
+<text x="134" y="16" class="sb">頁/秒</text>
+<text x="359" y="16" class="sb e">10 萬頁</text>
+<text x="134" y="34" class="s">（對數刻度）</text>
+<text x="359" y="34" class="s e">（小時）</text>
+<text x="0" y="66" class="b">opendataloader-bench</text>
+<text x="0" y="85" class="s">同一台 Apple M4，都是舊版工具</text>
+<path class="grid" d="M134.0 94V224"/>
+<path class="grid" d="M174.0 94V224"/>
+<path class="grid" d="M214.0 94V224"/>
+<path class="grid" d="M254.0 94V224"/>
+<path class="grid" d="M294.0 94V224"/>
+<text x="0" y="112" class="s">PyMuPDF4LLM 0.2.0</text>
+<path class="stem" d="M134 107H255.7"/>
+<circle class="d-m4" cx="255.7" cy="107" r="6"/>
+<text x="359" y="112" class="b e">2.5</text>
+<text x="0" y="138" class="s">MarkItDown 0.1.5</text>
+<path class="stem" d="M134 133H251.7"/>
+<circle class="d-m4" cx="251.7" cy="133" r="6"/>
+<text x="359" y="138" class="b e">3.2</text>
+<text x="0" y="164" class="s">Docling 2.84.0</text>
+<path class="stem" d="M134 159H218.7"/>
+<circle class="d-m4" cx="218.7" cy="159" r="6"/>
+<text x="359" y="164" class="b e">21</text>
+<text x="0" y="190" class="s">MinerU 2.7.0</text>
+<path class="stem" d="M134 185H183.0"/>
+<circle class="d-m4" cx="183.0" cy="185" r="6"/>
+<text x="359" y="190" class="b e">166</text>
+<text x="0" y="216" class="s">Marker 1.10.1</text>
+<path class="stem" d="M134 211H144.7"/>
+<circle class="d-m4" cx="144.7" cy="211" r="6"/>
+<text x="359" y="216" class="b e">1,498</text>
+<text x="0" y="252" class="b">Docling 官方 GPU 指南</text>
+<text x="0" y="271" class="s">192 頁 PDF，標準流程沒開 OCR</text>
+<path class="grid" d="M134.0 280V410"/>
+<path class="grid" d="M174.0 280V410"/>
+<path class="grid" d="M214.0 280V410"/>
+<path class="grid" d="M254.0 280V410"/>
+<path class="grid" d="M294.0 280V410"/>
+<text x="0" y="298" class="s">標準，RTX 5090</text>
+<path class="stem" d="M134 293H249.9"/>
+<circle class="d-gpu" cx="249.9" cy="293" r="6"/>
+<text x="359" y="298" class="b e">3.5</text>
+<text x="0" y="324" class="s">標準，RTX 5070</text>
+<path class="stem" d="M134 319H238.9"/>
+<circle class="d-gpu" cx="238.9" cy="319" r="6"/>
+<text x="359" y="324" class="b e">6.6</text>
+<text x="0" y="350" class="s">VLM，RTX 5090</text>
+<path class="stem" d="M134 345H237.2"/>
+<circle class="d-gpu" cx="237.2" cy="345" r="6"/>
+<text x="359" y="350" class="b e">7.3</text>
+<text x="0" y="376" class="s">標準，L40S</text>
+<path class="stem" d="M134 371H233.7"/>
+<circle class="d-gpu" cx="233.7" cy="371" r="6"/>
+<text x="359" y="376" class="b e">9.0</text>
+<text x="0" y="402" class="s">標準，只用 CPU</text>
+<path class="stem" d="M134 397H221.0"/>
+<circle class="d-cpu" cx="221.0" cy="397" r="6"/>
+<text x="359" y="402" class="b e">19</text>
+<text x="0" y="438" class="b">Marker README</text>
+<text x="0" y="457" class="s">Datalab 自測，單機持續吞吐</text>
+<path class="grid" d="M134.0 466V622"/>
+<path class="grid" d="M174.0 466V622"/>
+<path class="grid" d="M214.0 466V622"/>
+<path class="grid" d="M254.0 466V622"/>
+<path class="grid" d="M294.0 466V622"/>
+<text x="0" y="484" class="s">Marker no_ocr</text>
+<path class="stem" d="M134 479H284.2"/>
+<circle class="d-cpu" cx="284.2" cy="479" r="6"/>
+<text x="359" y="484" class="b e">0.5</text>
+<text x="0" y="510" class="s">Marker fast</text>
+<path class="stem" d="M134 505H268.9"/>
+<circle class="d-cpu" cx="268.9" cy="505" r="6"/>
+<text x="359" y="510" class="b e">1.2</text>
+<text x="0" y="536" class="s">Marker balanced</text>
+<path class="stem" d="M134 531H263.1"/>
+<circle class="d-gpu" cx="263.1" cy="531" r="6"/>
+<text x="359" y="536" class="b e">1.6</text>
+<text x="0" y="562" class="s">Marker vllm</text>
+<path class="stem" d="M134 557H240.1"/>
+<circle class="d-gpu" cx="240.1" cy="557" r="6"/>
+<text x="359" y="562" class="b e">6.2</text>
+<text x="0" y="588" class="s">Docling</text>
+<path class="stem" d="M134 583H226.9"/>
+<circle class="d-gpu" cx="226.9" cy="583" r="6"/>
+<text x="359" y="588" class="b e">13</text>
+<text x="0" y="614" class="s">MinerU 2.5-Pro</text>
+<path class="stem" d="M134 609H203.3"/>
+<circle class="d-gpu" cx="203.3" cy="609" r="6"/>
+<text x="359" y="614" class="b e">51</text>
+<text x="134" y="640" class="s m">0.01</text>
+<text x="174" y="640" class="s m">0.1</text>
+<text x="214" y="640" class="s m">1</text>
+<text x="254" y="640" class="s m">10</text>
+<text x="294" y="640" class="s m">100</text>
+</svg><figcaption><b>只能看數量級，不能跨組排名。</b>三組的機器、文件和版本都不同，後兩組是廠商自己測的。小時數由每秒頁數換算：100,000 ÷ 每秒頁數 ÷ 3,600。</figcaption></figure>
+<p class="note">Marker 最能說明條件的影響。舊版 1.10.1 在 Apple M4 上要 53.9 秒一頁；現在的 README 說 fast 模式每秒 23.6 頁，但同一份 README 也寫混合文件約 7.4 頁。MinerU 4.5 宣稱 basic 的 GPU 速度是 4.4 版的 2 到 3 倍，沒有公布每秒頁數。</p>
+
+<h3 style="margin-top:48px">沒有 GPU 也能用，但能選的檔位變少</h3>
+<div class="scroll" tabindex="0" role="region" aria-label="各工具的硬體需求"><table><thead><tr><th>工具</th><th>只有 CPU</th><th>有 GPU 時</th><th>要先準備</th></tr></thead><tbody>
+<tr><th>MarkItDown</th><td data-l="只有 CPU">全部功能</td><td data-l="有 GPU 時">用不到</td><td data-l="要先準備">掃描檔要設定視覺 LLM 或 Azure</td></tr>
+<tr><th>PyMuPDF4LLM</th><td data-l="只有 CPU">全部功能</td><td data-l="有 GPU 時">用不到</td><td data-l="要先準備">掃描檔要裝 OCR 引擎</td></tr>
+<tr><th>Docling</th><td data-l="只有 CPU">標準流程，每秒 1.2 到 1.5 頁</td><td data-l="有 GPU 時">標準流程在 RTX 5070、5090 上快約 3.5 到 5.3 倍；VLM 流程建議搭配 vLLM</td><td data-l="要先準備">首次執行會下載模型</td></tr>
+<tr><th>Marker</th><td data-l="只有 CPU"><code>no_ocr</code>、<code>fast</code></td><td data-l="有 GPU 時"><code>balanced</code>、<code>vllm</code></td><td data-l="要先準備">NVIDIA 要有 Docker 和 NVIDIA Container Toolkit</td></tr>
+<tr><th>MinerU</th><td data-l="只有 CPU">4 核以上用 basic，12 核以上可用 standard</td><td data-l="有 GPU 時">四個檔位都能用；VRAM 從 8 GB 起規劃，官方不保證夠用</td><td data-l="要先準備">首次執行會下載模型；記憶體建議 16 GB 以上</td></tr>
+</tbody></table></div>
+<p class="note">MinerU 的核心數，是它自動推薦檔位的門檻。MarkItDown 的 OCR 外掛、Azure 服務和 Marker 的 <code>--use_llm</code> 都可能按次計費。</p>
+</section>
+
+<section id="license">
+<h2><span class="ph">免費下載，</span><span class="ph">不等於可以放進產品</span></h2>
+<p>五個工具都能自己架設，但商用條件差很多。尤其要分開看程式碼和模型權重，兩者的授權可能不同。</p>
+<div class="scroll" tabindex="0" role="region" aria-label="各工具的授權"><table><thead><tr><th>工具</th><th>授權</th><th>什麼時候要特別處理</th></tr></thead><tbody>
+<tr><th>MarkItDown</th><td data-l="授權">MIT</td><td data-l="什麼時候要特別處理">保留版權聲明即可</td></tr>
+<tr><th>Docling</th><td data-l="授權">程式 MIT；模型權重另有寬鬆授權</td><td data-l="什麼時候要特別處理">換用其他模型時，要看那個模型的授權</td></tr>
+<tr><th>MinerU</th><td data-l="授權">Apache-2.0 加附加條款</td><td data-l="什麼時候要特別處理">做成線上服務，要明顯標示用了 MinerU。連同關係企業，月活躍用戶超過 1 億或月營收超過 2,000 萬美元，要另外取得授權</td></tr>
+<tr><th>Marker</th><td data-l="授權">程式 Apache-2.0；權重為修改版 OpenRAIL-M</td><td data-l="什麼時候要特別處理">研究、個人和營收或募資低於 500 萬美元的新創免費，其他商用要向 Datalab 付費</td></tr>
+<tr><th>PyMuPDF4LLM</th><td data-l="授權">AGPL-3.0，或商業授權</td><td data-l="什麼時候要特別處理">不想依 AGPL 公開原始碼的產品，通常要向 Artifex 買商業授權</td></tr>
+</tbody></table></div>
+<p class="note">這是重點整理，不是法律意見。出貨前請讀各專案的授權原文。</p>
+</section>
+
+<section id="scores">
+<h2><span class="ph">每家都考自己的考卷，</span><span class="ph">分數要看是誰出題</span></h2>
+<p>MinerU 的論文裡，Marker 是整張表最後一名。換到 Marker 自己的考卷，MinerU 2.5-Pro 得 87.1，反而高於 Marker <code>vllm</code> 的 85.9。</p>
+<figure>
+<ul class="key"><li><i class="see"></i>出題的那一家</li><li><i style="background:#b4bfca;border-color:#b4bfca"></i>其他工具</li></ul>
+<div class="pair exam" style="margin-top:20px">
+<div><h3>OmniDocBench</h3><p>OpenDataLab 出題，數字取自 MinerU2.5 論文</p><svg viewBox="0 0 380 66" role="img" aria-label="OmniDocBench：MinerU2.5 得 90.67，Marker 1.8.2 得 71.30。">
+<text x="118" y="21" class="e bold">MinerU2.5</text>
+<rect class="bar own" x="126" y="5" width="145.072" height="22" rx="2"/>
+<text x="278.072" y="21" class="bold">90.67</text>
+<text x="118" y="53" class="e">Marker 1.8.2</text>
+<rect class="bar" x="126" y="37" width="114.08" height="22" rx="2"/>
+<text x="247.08" y="53">71.3（全表最低）</text>
+</svg></div>
+<div><h3>OmniParseBench</h3><p>Datalab 出題，數字取自 Marker README</p><svg viewBox="0 0 380 130" role="img" aria-label="OmniParseBench：MinerU 2.5-Pro 87.1，Marker vllm 85.9，Marker balanced 80.5，Docling 67.5。">
+<text x="118" y="21" class="e">MinerU 2.5-Pro</text>
+<rect class="bar" x="126" y="5" width="139.36" height="22" rx="2"/>
+<text x="272.36" y="21">87.1</text>
+<text x="118" y="53" class="e bold">Marker vllm</text>
+<rect class="bar own" x="126" y="37" width="137.44" height="22" rx="2"/>
+<text x="270.44" y="53" class="bold">85.9</text>
+<text x="118" y="85" class="e bold">Marker balanced</text>
+<rect class="bar own" x="126" y="69" width="128.8" height="22" rx="2"/>
+<text x="261.8" y="85" class="bold">80.5</text>
+<text x="118" y="117" class="e">Docling</text>
+<rect class="bar" x="126" y="101" width="108" height="22" rx="2"/>
+<text x="241" y="117">67.5</text>
+</svg></div>
+<div><h3>READoc 的 arXiv 論文子集</h3><p>學術評測，2024 年首次發表，都是舊版工具</p><svg viewBox="0 0 380 162" role="img" aria-label="READoc 的 arXiv 論文子集：MinerU 73.07，Marker 64.98，Docling 58.83，PyMuPDF4LLM 40.55，MarkItDown 35.21。">
+<text x="118" y="21" class="e">MinerU</text>
+<rect class="bar" x="126" y="5" width="116.912" height="22" rx="2"/>
+<text x="249.912" y="21">73.07</text>
+<text x="118" y="53" class="e">Marker</text>
+<rect class="bar" x="126" y="37" width="103.968" height="22" rx="2"/>
+<text x="236.968" y="53">64.98</text>
+<text x="118" y="85" class="e">Docling</text>
+<rect class="bar" x="126" y="69" width="94.128" height="22" rx="2"/>
+<text x="227.128" y="85">58.83</text>
+<text x="118" y="117" class="e">PyMuPDF4LLM</text>
+<rect class="bar" x="126" y="101" width="64.88" height="22" rx="2"/>
+<text x="197.88" y="117">40.55</text>
+<text x="118" y="149" class="e">MarkItDown</text>
+<rect class="bar" x="126" y="133" width="56.336" height="22" rx="2"/>
+<text x="189.336" y="149">35.21</text>
+</svg></div>
+<div><h3>opendataloader-bench</h3><p>主辦的 OpenDataLoader 也有自己的工具參賽，圖中未列</p><svg viewBox="0 0 380 162" role="img" aria-label="opendataloader-bench 綜合分數乘以 100：Docling 88.2，Marker 86.1，MinerU 83.1，PyMuPDF4LLM 73.2，MarkItDown 58.9。">
+<text x="118" y="21" class="e">Docling</text>
+<rect class="bar" x="126" y="5" width="141.12" height="22" rx="2"/>
+<text x="274.12" y="21">88.2</text>
+<text x="118" y="53" class="e">Marker</text>
+<rect class="bar" x="126" y="37" width="137.76" height="22" rx="2"/>
+<text x="270.76" y="53">86.1</text>
+<text x="118" y="85" class="e">MinerU</text>
+<rect class="bar" x="126" y="69" width="132.96" height="22" rx="2"/>
+<text x="265.96" y="85">83.1</text>
+<text x="118" y="117" class="e">PyMuPDF4LLM</text>
+<rect class="bar" x="126" y="101" width="117.12" height="22" rx="2"/>
+<text x="250.12" y="117">73.2</text>
+<text x="118" y="149" class="e">MarkItDown</text>
+<rect class="bar" x="126" y="133" width="94.24" height="22" rx="2"/>
+<text x="227.24" y="149">58.9</text>
+</svg></div>
+</div>
+<figcaption>滿分都是 100，但評分方式不同，不能跨圖比較。opendataloader-bench 原始分數為 0 到 1，這裡乘以 100。</figcaption></figure>
+<div class="pair" style="margin-top:28px">
+<div><h3>換一批文件，名次就會變</h3><p>READoc 的 arXiv 子集是 MinerU 領先。同一份評測的 GitHub 文件子集，Marker 以 81.02 小勝 MinerU 的 80.39。</p></div>
+<div><h3>總分會蓋掉強項</h3><p>在 OmniParseBench，Marker <code>vllm</code> 的文字和版面分數比較高，MinerU 2.5-Pro 的表格則是 92.1 對 78.3。</p></div>
+</div>
+<p class="note">這次沒有找到用同一批最新版本測完五個工具的獨立評測。</p>
+</section>
+
+<section id="pick">
+<h2><span class="ph">先看最難的那兩成文件，</span><span class="ph">再選工具</span></h2>
+<p>純文字的頁面通常不是問題。四種做法真正分開的地方，是表格、公式和掃描頁。</p>
+<figure><svg class="broad" viewBox="0 0 1080 338" role="img" aria-label="選擇流程。乾淨的原生 PDF：能接受 AGPL 用 PyMuPDF4LLM，不行用 MarkItDown 或 Docling。企業報告用 Docling 標準流程。論文、公式、掃描頁：沒有 GPU 用 MinerU basic 或 Docling，有 GPU 且量大用 Marker balanced，求準用 MinerU standard 以上。">
+<rect class="ask" x="390" y="1" width="300" height="38" rx="19"/>
+<text x="540" y="25" class="b m">最難的那兩成文件，是哪一種？</text>
+<path class="ln" d="M540 39V78" marker-end="url(#tip)"/>
+<path class="ln" d="M540 58H170V78" marker-end="url(#tip)"/>
+<path class="ln" d="M540 58H905V78" marker-end="url(#tip)"/>
+<rect class="io" x="20" y="82" width="300" height="52" rx="4"/>
+<text x="170" y="104" class="b m">乾淨的原生 PDF</text>
+<text x="170" y="123" class="s m">量大，要快</text>
+<rect class="io" x="390" y="82" width="300" height="52" rx="4"/>
+<text x="540" y="104" class="b m">企業報告</text>
+<text x="540" y="123" class="s m">表格多，還有 Office、Email</text>
+<rect class="io" x="730" y="82" width="350" height="52" rx="4"/>
+<text x="905" y="104" class="b m">論文、公式、掃描頁</text>
+<text x="905" y="123" class="s m">版面複雜，品質優先</text>
+<path class="ln" d="M170 134V158" marker-end="url(#tip)"/>
+<rect class="ask" x="60" y="162" width="220" height="38" rx="19"/>
+<text x="170" y="186" class="b m">能接受 AGPL 嗎？</text>
+<path class="ln" d="M100 200V262" marker-end="url(#tip)"/>
+<text x="108" y="236" class="s">可以</text>
+<path class="ln" d="M250 200V262" marker-end="url(#tip)"/>
+<text x="258" y="236" class="s">不行</text>
+<rect class="leaf" x="0" y="266" width="160" height="52" rx="4"/>
+<text x="10" y="289" class="b">PyMuPDF4LLM</text>
+<text x="10" y="308" class="s">只用 CPU</text>
+<rect class="leaf" x="176" y="266" width="160" height="52" rx="4"/>
+<text x="186" y="289" class="b">MarkItDown</text>
+<text x="186" y="308" class="s">要版面就用 Docling</text>
+<path class="ln" d="M540 134V262" marker-end="url(#tip)"/>
+<rect class="leaf" x="400" y="266" width="280" height="52" rx="4"/>
+<text x="410" y="289" class="b">Docling 標準流程</text>
+<text x="410" y="308" class="s">MIT，只有 CPU 也能跑</text>
+<path class="ln" d="M905 134V158" marker-end="url(#tip)"/>
+<rect class="ask" x="795" y="162" width="220" height="38" rx="19"/>
+<text x="905" y="186" class="b m">有 GPU 嗎？</text>
+<path class="ln" d="M815 200V262" marker-end="url(#tip)"/>
+<text x="777" y="236" class="s">沒有</text>
+<path class="ln" d="M920 200V262" marker-end="url(#tip)"/>
+<text x="928" y="236" class="s">量大</text>
+<path class="ln" d="M995 200V262" marker-end="url(#tip)"/>
+<text x="1003" y="236" class="s">求準</text>
+<rect class="leaf" x="712" y="266" width="130" height="52" rx="4"/>
+<text x="722" y="289" class="b">MinerU basic</text>
+<text x="722" y="308" class="s">或 Docling</text>
+<rect class="leaf" x="854" y="266" width="112" height="70" rx="4"/>
+<text x="864" y="289" class="b">Marker</text>
+<text x="864" y="308" class="s">balanced</text>
+<text x="864" y="326" class="s">先看權重授權</text>
+<rect class="leaf" x="978" y="266" width="102" height="70" rx="4"/>
+<text x="988" y="289" class="b">MinerU</text>
+<text x="988" y="308" class="s">standard</text>
+<text x="988" y="326" class="s">以上</text>
+</svg>
+<svg class="narrow" viewBox="0 0 360 632" role="img" aria-label="選擇流程。乾淨的原生 PDF：能接受 AGPL 用 PyMuPDF4LLM，不行用 MarkItDown 或 Docling。企業報告用 Docling 標準流程。論文、公式、掃描頁：沒有 GPU 用 MinerU basic 或 Docling，有 GPU 且量大用 Marker balanced，求準用 MinerU standard 以上。">
+<rect class="ask" x="30" y="1" width="300" height="38" rx="19"/>
+<text x="180" y="25" class="b m">最難的那兩成文件，是哪一種？</text>
+<path class="ln" d="M180 39V52H8V432"/>
+<path class="ln" d="M8 92H24" marker-end="url(#tip)"/>
+<path class="ln" d="M8 298H24" marker-end="url(#tip)"/>
+<path class="ln" d="M8 432H24" marker-end="url(#tip)"/>
+<rect class="io" x="28" y="66" width="331" height="52" rx="4"/>
+<text x="193.5" y="88" class="b m">乾淨的原生 PDF</text>
+<text x="193.5" y="107" class="s m">量大，要快</text>
+<path class="ln" d="M193 118V132" marker-end="url(#tip)"/>
+<rect class="ask" x="83" y="136" width="220" height="38" rx="19"/>
+<text x="193" y="160" class="b m">能接受 AGPL 嗎？</text>
+<path class="ln" d="M120 174V198" marker-end="url(#tip)"/>
+<text x="84" y="191" class="s">可以</text>
+<path class="ln" d="M266 174V198" marker-end="url(#tip)"/>
+<text x="274" y="191" class="s">不行</text>
+<rect class="leaf" x="28" y="202" width="158" height="52" rx="4"/>
+<text x="38" y="225" class="b">PyMuPDF4LLM</text>
+<text x="38" y="244" class="s">只用 CPU</text>
+<rect class="leaf" x="200" y="202" width="159" height="52" rx="4"/>
+<text x="210" y="225" class="b">MarkItDown</text>
+<text x="210" y="244" class="s">要版面就用 Docling</text>
+<rect class="io" x="28" y="272" width="331" height="52" rx="4"/>
+<text x="193.5" y="294" class="b m">企業報告</text>
+<text x="193.5" y="313" class="s m">表格多，還有 Office、Email</text>
+<path class="ln" d="M193 324V338" marker-end="url(#tip)"/>
+<rect class="leaf" x="53" y="342" width="280" height="52" rx="4"/>
+<text x="63" y="365" class="b">Docling 標準流程</text>
+<text x="63" y="384" class="s">MIT，只有 CPU 也能跑</text>
+<rect class="io" x="28" y="406" width="331" height="52" rx="4"/>
+<text x="193.5" y="428" class="b m">論文、公式、掃描頁</text>
+<text x="193.5" y="447" class="s m">版面複雜，品質優先</text>
+<path class="ln" d="M193 458V472" marker-end="url(#tip)"/>
+<rect class="ask" x="83" y="476" width="220" height="38" rx="19"/>
+<text x="193" y="500" class="b m">有 GPU 嗎？</text>
+<path class="ln" d="M106 514V556" marker-end="url(#tip)"/>
+<text x="70" y="540" class="s">沒有</text>
+<path class="ln" d="M206 514V556" marker-end="url(#tip)"/>
+<text x="214" y="540" class="s">量大</text>
+<path class="ln" d="M290 514V556" marker-end="url(#tip)"/>
+<text x="298" y="540" class="s">求準</text>
+<rect class="leaf" x="28" y="560" width="118" height="52" rx="4"/>
+<text x="38" y="583" class="b">MinerU basic</text>
+<text x="38" y="602" class="s">或 Docling</text>
+<rect class="leaf" x="154" y="560" width="106" height="70" rx="4"/>
+<text x="164" y="583" class="b">Marker</text>
+<text x="164" y="602" class="s">balanced</text>
+<text x="164" y="620" class="s">先看權重授權</text>
+<rect class="leaf" x="268" y="560" width="91" height="70" rx="4"/>
+<text x="278" y="583" class="b">MinerU</text>
+<text x="278" y="602" class="s">standard</text>
+<text x="278" y="620" class="s">以上</text>
+</svg><figcaption>這是起點，不是定論。請挑 20 到 50 頁有代表性的文件，實際比較表格、公式和閱讀順序。</figcaption></figure>
+<div class="three" style="margin-top:32px">
+<div><h3>資料不能外傳</h3><p>五個工具都能在自己的機器上跑。記得別用 MarkItDown 的雲端選項，Marker 的 <code>--use_llm</code> 也不要接外部服務。</p></div>
+<div><h3>要讓 agent 直接讀文件</h3><p>MinerU 有 skill，加上可搜尋的本機文件庫 Doclib。Docling 同時有 MCP 和 skill。</p></div>
+<div><h3>答案要能回指原文</h3><p>改用 JSON 輸出，不要只留 Markdown。除了 MarkItDown，另外四個的 JSON 都能附上區塊座標。</p></div>
+</div>
+</section>
+
+<section id="limits">
+<h2><span class="ph">沒有一個工具，</span><span class="ph">可以不抽查就上線</span></h2>
+<div class="limits">
+<div><h4>MarkItDown</h4><ul><li>不分析版面，雙欄可能錯序，公式不會還原</li><li>沒裝外掛或接雲端，掃描頁就是空白</li></ul></div>
+<div><h4>PyMuPDF4LLM</h4><ul><li>AGPL 常是商用產品的最大障礙</li><li>文件沒有提到公式轉 LaTeX，論文要先實測</li></ul></div>
+<div><h4>Docling</h4><ul><li>只用 CPU 時不快，大量文件要加 GPU 或機器</li><li>標準和 VLM 兩條流程的輸出不同，要分開驗證</li></ul></div>
+<div><h4>Marker</h4><ul><li>GPU 模式要多維護一個推論伺服器</li><li><code>no_ocr</code> 會跳過公式和掃描頁</li></ul></div>
+<div><h4>MinerU</h4><ul><li>檔位和推論引擎多，要花時間找到適合的組合</li><li><code>mineru parse</code> 預設只讀前 10 頁；整份轉檔用 <code>mineru-kit parse</code></li></ul></div>
+<div><h4>所有會「看」的做法</h4><ul><li>OCR 會認錯字，VLM 還可能漏掉或編出內容</li><li>金額、日期、公式這類內容，要抽樣對照原文</li></ul></div>
+</div>
+</section>
+</main>
+<footer><div class="wrap">
+<h3>來源</h3>
+<ul>
+<li>MarkItDown：<a href="https://github.com/microsoft/markitdown">README</a>、<a href="https://github.com/microsoft/markitdown/blob/v0.1.10/packages/markitdown/src/markitdown/converters/_pdf_converter.py">0.1.10 的 PDF 轉換程式</a></li>
+<li>PyMuPDF4LLM：<a href="https://github.com/pymupdf/PyMuPDF">PyMuPDF README</a>、<a href="https://pymupdf.readthedocs.io/en/latest/pymupdf4llm/">文件</a>、<a href="https://pymupdf.readthedocs.io/en/latest/ocr/">OCR 說明</a></li>
+<li>Docling：<a href="https://github.com/docling-project/docling">README</a>、<a href="https://github.com/docling-project/docling/blob/main/docs/usage/gpu.md">GPU 指南</a>、<a href="https://github.com/docling-project/docling/blob/main/docs/usage/agent_skills.md">Agent skill</a>、<a href="https://arxiv.org/abs/2408.09869">技術報告</a></li>
+<li>Marker：<a href="https://github.com/datalab-to/marker">README（模式、評測、授權）</a>、<a href="https://github.com/datalab-to/pdftext">pdftext</a></li>
+<li>MinerU：<a href="https://github.com/opendatalab/MinerU">README</a>、<a href="https://github.com/opendatalab/MinerU/blob/master/docs/en/usage/tiers.md">檔位說明</a>、<a href="https://github.com/opendatalab/MinerU/blob/master/LICENSE.md">授權</a>、<a href="https://arxiv.org/abs/2509.22186">MinerU2.5 論文</a></li>
+<li>評測：<a href="https://github.com/opendataloader-project/opendataloader-bench">opendataloader-bench</a>、<a href="https://arxiv.org/abs/2409.05137">READoc</a>、<a href="https://github.com/opendatalab/OmniDocBench">OmniDocBench</a>、<a href="https://github.com/datalab-to/omni_parse_bench">OmniParseBench</a></li>
+</ul>
+<p>版本、授權和數字查證於 2026-12-28，之後可能改變。圖都是依上述來源重新繪製。</p>
+<p>© 2026 Min-Kuan Chen，<a href="https://creativecommons.org/licenses/by/4.0/deed.zh-hant">CC BY 4.0</a>。更多筆記在 <a href="https://github.com/MinKuanIsHere/ai-field-notes">AI Field Notes</a>。</p>
+</div></footer>
+</div>
+</body>
+</html>

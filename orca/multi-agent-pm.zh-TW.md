@@ -69,7 +69,7 @@ Decisions Required / Recommended Next Steps。
 
 這是建議用的 template；重要操作的限制仍需要底層權限與 repository 保護配合。
 
-上面是簡單版。延伸版是 [PM bot kit](https://minkuanishere.github.io/ai-field-notes/orca/pm-bot-kit.html)，把工作分給孵化 PM 與專案 PM：孵化 PM 把點子變成經核准的提案；專案 PM 先訂驗證標準，再開發、實驗或優化。我目前在 [Multi-RAG Lab](https://github.com/MinKuanIsHere/multi-rag-lab) 和 [Ontology RAG Lab](https://github.com/MinKuanIsHere/ontology-rag-lab) 使用其中的專案 PM `SOUL.md` 和 skill。
+上面是簡單版。延伸版是 [PM bot kit](https://minkuanishere.github.io/ai-field-notes/orca/pm-bot-kit.html)，把工作分給孵化 PM 與專案 PM：孵化 PM 把點子變成經核准的提案；專案 PM 先訂驗證標準，再開發、實驗或優化。我目前在 [Multi-RAG Lab](https://github.com/MinKuanIsHere/page-image-rag-lab) 和 [Ontology RAG Lab](https://github.com/MinKuanIsHere/ontology-rag-lab) 使用其中的專案 PM `SOUL.md` 和 skill。
 
 ## 兩個範例
 
