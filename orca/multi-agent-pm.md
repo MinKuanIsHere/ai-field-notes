@@ -74,7 +74,7 @@ Prefer event-based reporting and avoid unnecessary polling.
 
 This template is a suggestion. Limits on important operations still need to be backed by underlying permissions and repository protection.
 
-The template above is the simple version. The extended version is the [PM bot kit](https://minkuanishere.github.io/ai-field-notes/orca/pm-bot-kit.html), which splits the work between an incubator PM, who turns ideas into approved proposals, and a project PM, who sets the verification criteria first and then develops, experiments or optimizes. I am currently using the kit's project PM `SOUL.md` and skills in [Multi-RAG Lab](https://github.com/MinKuanIsHere/multi-rag-lab) and [Ontology RAG Lab](https://github.com/MinKuanIsHere/ontology-rag-lab).
+The template above is the simple version. The extended version is the [PM bot kit](https://minkuanishere.github.io/ai-field-notes/orca/pm-bot-kit.html), which splits the work between an incubator PM, who turns ideas into approved proposals, and a project PM, who sets the verification criteria first and then develops, experiments or optimizes. I am currently using the kit's project PM `SOUL.md` and skills in [Multi-RAG Lab](https://github.com/MinKuanIsHere/page-image-rag-lab) and [Ontology RAG Lab](https://github.com/MinKuanIsHere/ontology-rag-lab).
 
 ## Two examples
 
